@@ -24,11 +24,12 @@ Each rule in Work items, Boundaries, Writing and sections 4 and 6, and the line 
 
 ## Writing
 
-All three are conventions.
+All four are conventions.
 
 - English everywhere: code, comments, docs, commit messages.
 - Comments only where the code cannot explain itself, and then they say why, never what.
 - Commit messages are imperative and carry one topic each.
+- `#N` in docs and code comments names an item of the private repository before publication; do not copy such a number into an issue, a pull request or a commit message.
 
 ## Commands
 
