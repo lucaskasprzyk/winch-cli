@@ -1,6 +1,6 @@
 ---
-commit: 3d13789da94e563fcae712155ba820b73fa8abb3
-round: 1
+commit: 21efb0e0a26ceaf8103baeb354ddc8026049de0a
+round: 2
 profile: "api-sonnet"
 ---
 # Review: `winch check` warns when the setup's checks would format or lint `.winch/`
@@ -14,10 +14,16 @@ Verdict: request-changes
 
 ## Findings
 
-### F1. critical — A biome.json without `files` is treated as leaving `.winch/` out, so no warning is given — status: open
+### F1. critical — A biome.json without `files` is treated as leaving `.winch/` out, so no warning is given — status: fixed
 
-Where: src/check.ts:105 (`if (typeof files !== "object" || files === null) return true;`)
-What: for `biome.json` = `{}` (no `files` key), `biomeLeavesWinchOut` returns true and `formatterWarnings` returns `[]`. C1 asks for exit 0, empty stderr and the Biome warning as the last stdout line. Decision 2 says only a `files.includes` that holds an exclusion counts as leaving `.winch/` out.
-Evidence: argument on the code. The test "warns last for a biome.json without files" (test/check.test.ts) commits `{}` and expects the warning last. In `formatterWarnings` (src/check.ts:127-135) `fileAt` returns a `file` entry, and `JSON.parse("{}")` gives `{}`. At src/check.ts:104 `files` is `undefined`, so the `typeof files !== "object"` test at :105 is true and the function returns true. `formatterWarnings` then returns `[]` at :134, and the last stdout line is a profile line, not the warning. That test, and the `NODE` job that runs it, fail for this reason. The log in required-checks.txt does not show it; the `NODE: failure` line is all it gives. The same path hides the warning for any config with no `files`, such as the "profile cannot start" case.
-Fix: return false at src/check.ts:105 when `files` is missing or not an object. Only a `files.includes` array holding one of the `BIOME_EXCLUSIONS` should return true.
-Decision: fixed
+Where: src/check.ts:103-112 (`biomeLeavesWinchOut`)
+What: in round 1 a `biome.json` of `{}` was counted as leaving `.winch/` out.
+Evidence: in the tip, `biomeLeavesWinchOut` returns false when `parsed` is not an object, when `files` is missing or not an object, and when `includes` is not an array holding one of `BIOME_EXCLUSIONS`. For `{}`, `files` is `undefined`, so it returns false and `formatterWarnings` returns the warning line. I read this; I ran nothing.
+Fix: none needed.
+
+### F2. critical — biome.jsonc is never read, so a repository with only a biome.jsonc gets no warning — status: open
+
+Where: src/check.ts:127 (`for (const name of ["biome.json"]) {`)
+What: decision 2 and C1 ask for `biome.json`, else `biome.jsonc`, and a `biome.jsonc` with a comment must give the warning. The list holds only `"biome.json"`, so `biome.jsonc` is never looked up. The docs (docs/setup.md, docs/architecture.md) say it is read, and they are wrong for the code.
+Evidence: argument on the code. The test "warns for a biome.jsonc with a comment" (test/check.test.ts) commits only `biome.jsonc` with `// comment` and expects the last stdout line to be `warning("biome.jsonc", …)`. In `formatterWarnings`, the loop runs once with `name = "biome.json"`. `fileAt(..., "biome.json")` returns `absent`, so it hits `continue`. The loop ends and the function returns `[]`. The last stdout line is then a profile line, so the test fails. That agrees with the required check `check` reporting `NODE: failure` (under ## Ran), though its log names no test.
+Fix: iterate over `["biome.json", "biome.jsonc"]` at src/check.ts:127.
