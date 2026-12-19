@@ -11,6 +11,7 @@ import {
   REQUIRED_NAMES_QUERY,
 } from "../src/host/github.ts";
 import {
+  bodyOfBytes,
   COMMENT,
   HOST_CONTRACT_TESTS,
   type HostContractTest,
@@ -117,6 +118,10 @@ const TOKEN = "test-token-not-real";
 const PLACEHOLDERS: Record<string, string> = {
   $REVIEW_BODY: renderMarkdown(REVIEW_BODY),
   $COMMENT: renderMarkdown(COMMENT),
+  $REVIEW_AT_LIMIT: renderMarkdown(bodyOfBytes(BODY_LIMIT, renderMarkdown)),
+  $REVIEW_AT_LIMIT_WIDE: renderMarkdown(
+    bodyOfBytes(BODY_LIMIT, renderMarkdown, "€"),
+  ),
   $AUTO_MERGE_MUTATION: AUTO_MERGE_MUTATION,
   $BYPASS_QUERY: BYPASS_QUERY,
   $REQUIRED_CHECKS_QUERY: REQUIRED_CHECKS_QUERY,
@@ -230,6 +235,28 @@ function gitHubHarness(test: HostContractTest): HostHarness {
 
 hostContract("stand-in", memoryHarness);
 hostContract("GitHub, recorded responses", gitHubHarness);
+
+describe("the stand-in's comments since a time", () => {
+  // GitHub gives no fractional times, so only the stand-in can be asked with one.
+  const arranged = () => {
+    const host = new MemoryHost(IDENTITY);
+    const id = host.addPull({ branch: "winch/6-run-one-step", head: HEAD });
+    host.addComment(id, OTHER, "2026-12-01T10:00:59.500Z", "before");
+    const kept = host.addComment(id, OTHER, "2026-12-01T10:01:00.250Z", "kept");
+    return { host, id, kept };
+  };
+
+  for (const since of ["2026-12-01T10:01:00Z", "2026-12-01T10:01:00.900Z"]) {
+    it(`keeps only the comment of the second of ${since} or later`, async () => {
+      const { host, id, kept } = arranged();
+      const found = await host.commentsSince(id, since);
+      assert.deepEqual(
+        found.map((comment) => comment.id),
+        [kept],
+      );
+    });
+  }
+});
 
 describe("GitHub host recordings", () => {
   it("hold one recording for each contract test and no other", () => {

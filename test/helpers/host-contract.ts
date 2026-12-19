@@ -68,6 +68,7 @@ export const HOST_CONTRACT_TESTS = [
   "state-fork",
   "state-missing",
   "review-head",
+  "review-at-limit",
   "review-not-head",
   "verdict-other-commit",
   "verdict-latest",
@@ -123,17 +124,24 @@ export const COMMENT_TIMES = [
   "2026-12-01T10:02:00Z",
 ] as const;
 
-/** A review body whose rendering, by `render`, has exactly `bytes` bytes. */
+/**
+ * A review body whose rendering, by `render`, has exactly `bytes` bytes. The line holds as many
+ * whole `unit`s as fit, and `a` for the rest.
+ */
 export function bodyOfBytes(
   bytes: number,
   render: (content: CommentContent) => string,
+  unit = "a",
 ): CommentContent {
   const withLine = (line: string): CommentContent => ({
     ...REVIEW_BODY,
     sections: [{ heading: "Findings", lines: [line] }],
   });
   const base = Buffer.byteLength(render(withLine("")));
-  const body = withLine("a".repeat(bytes - base));
+  const room = bytes - base;
+  const units = Math.floor(room / Buffer.byteLength(unit));
+  const filler = room - units * Buffer.byteLength(unit);
+  const body = withLine(unit.repeat(units) + "a".repeat(filler));
   assert.equal(Buffer.byteLength(render(body)), bytes);
   return body;
 }
@@ -257,6 +265,30 @@ const CASES: Record<
         review,
       );
       assert.equal(await h.published(), 1);
+    },
+  ],
+  "review-at-limit": [
+    "publishes a review body of exactly the limit, in ASCII and in three-byte characters, and refuses one byte more",
+    async (h) => {
+      const ascii = bodyOfBytes(h.commentLimit, h.render);
+      const wide = bodyOfBytes(h.commentLimit, h.render, "€");
+      const tooWide = bodyOfBytes(h.commentLimit + 1, h.render, "€");
+      for (const body of [ascii, wide]) {
+        const review = await h.host.submitReview(
+          h.open.id,
+          h.open.head,
+          "approve",
+          body,
+        );
+        assert.equal(review.body, h.render(body));
+        assert.equal(Buffer.byteLength(review.body), h.commentLimit);
+      }
+      assert.equal(await h.published(), 2);
+      await rejectsWith(
+        h.host.submitReview(h.open.id, h.open.head, "approve", tooWide),
+        "invalid",
+      );
+      assert.equal(await h.published(), 2);
     },
   ],
   "review-not-head": [
