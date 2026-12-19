@@ -5,8 +5,8 @@
   "pullRequest": null,
   "stateComment": null,
   "counters": {
-    "attempts": 0,
-    "knownCostUsd": 0,
+    "attempts": 1,
+    "knownCostUsd": 0.1003514,
     "unknownCostAttempts": 0
   },
   "publishing": null,
@@ -16,5 +16,9 @@
   },
   "admission": null,
   "phases": [],
-  "stopped": null
+  "stopped": {
+    "reason": "open-question",
+    "step": "plan",
+    "round": null
+  }
 }
