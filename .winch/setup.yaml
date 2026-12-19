@@ -41,10 +41,21 @@ profiles:
 allowed: { local: [opus-sub], ci: [api-sonnet, api-haiku] }
 default: { local: opus-sub, ci: api-sonnet }
 
-limits: { rounds: 2, fix-attempts: 2, budget-usd: 10, check-seconds: 1200 }
+limits: { rounds: 3, fix-attempts: 2, budget-usd: 10, check-seconds: 1200 }
 
-# Who merges: a person, for the first runs (#144).
-merge: manual
+# Who merges: winch, after a binding approve and the required checks.
+merge: auto
+# What a person merges all the same: OWNER_RESERVED of .github/workflows/review-guard.ts and package.json, for its version.
+person-merges:
+  - .github/workflows/
+  - .claude/
+  - .codex/
+  - .winch/
+  - templates/
+  - .github/CODEOWNERS
+  - CODEOWNERS
+  - docs/CODEOWNERS
+  - package.json
 # The code review: binding on CI, through the publish job of the template (#76).
 reviewer:
   identity: "winch-reviewer-lab[bot]"
