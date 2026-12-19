@@ -90,7 +90,6 @@ Generated and vendored trees (never edit by hand): `dist`, `node_modules` [guard
 ## 6. Tracker and PR workflow
 
 - Tracker: GitHub Issues of this repository. New items use the form `.github/ISSUE_TEMPLATE/work-item.yml` (required: What, Done when, Spec / context reference, Out of scope). [convention; the web interface offers only the form (`blank_issues_enabled: false`), the API takes any body]
-  Issues #3 to #7, opened before the form, use Context, Result, Acceptance criteria, Out of scope; #4 and #6 also have Notes.
 - Pull requests use the repository template. [convention]
 - A regular item pull request merges automatically once `check` is green and the reviewer app has approved the head commit; the session enables auto-merge with squash (see Work items). The leading session starts that approve with the installed approve script, `review-approve.ts <pr> <sha> <body-file> <sha256 of the body file>`, never with `gh workflow run`; the script refuses what `review.yml` would refuse, before it starts the workflow. [guard rail: the host rule of the leading session allows the script, not `gh workflow run`; enforced: `review.yml`, below] Branch protection of main dismisses stale approvals (`dismiss_stale_reviews`), so a commit pushed after the approval needs a new one.
   [enforced: branch protection of main (the status `check`, one approval, stale approvals dismissed, administrators included) and the ruleset `agent-ready-v0` (the status `guards` of `agent-setup-guards.yml`)]
