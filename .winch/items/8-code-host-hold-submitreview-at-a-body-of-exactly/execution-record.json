@@ -2,7 +2,13 @@
   "format": "winch-execution-record",
   "version": 4,
   "item": "8",
-  "pullRequest": null,
+  "pullRequest": {
+    "id": "9",
+    "url": "https://github.com/lucaskasprzyk/winch-cli/pull/9",
+    "metricsComment": null,
+    "openedEvent": "7872575891",
+    "reviewComments": []
+  },
   "stateComment": "7871899418",
   "counters": {
     "attempts": 3,
@@ -32,10 +38,6 @@
       "humanCheck": null
     }
   ],
-  "stopped": {
-    "reason": "token-end",
-    "step": "pull-request",
-    "round": null
-  },
+  "stopped": null,
   "attempts": []
 }
