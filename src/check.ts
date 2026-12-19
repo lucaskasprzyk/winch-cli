@@ -193,7 +193,7 @@ export function formatterWarnings(
   loaded: LoadedSetup,
   env?: Env,
 ): string[] {
-  for (const name of ["biome.json", "biome.jsonc"]) {
+  for (const name of ["biome.json"]) {
     const entry = fileAt(repoDir, loaded.commit, name, env);
     if (entry.kind === "absent") continue;
     if (
