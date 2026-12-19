@@ -11,11 +11,16 @@
   },
   "stateComment": "7864765296",
   "counters": {
-    "attempts": 4,
-    "knownCostUsd": 1.1312164,
+    "attempts": 5,
+    "knownCostUsd": 1.2204916,
     "unknownCostAttempts": 0
   },
-  "publishing": null,
+  "publishing": {
+    "attempt": "4bce523f-e3ac-405d-b2f5-60c1e71a1d33",
+    "step": "review",
+    "artifact": "review.md",
+    "sha256": "8fb6209dd5e38abb5e05f442cd36dc87701774eb7bf5de1bf7bbedf85a4a6895"
+  },
   "rounds": {
     "planReview": [
       {
@@ -23,7 +28,12 @@
         "fixAttempts": 0
       }
     ],
-    "codeReview": []
+    "codeReview": [
+      {
+        "round": 1,
+        "fixAttempts": 0
+      }
+    ]
   },
   "admission": {
     "planSha256": "ea49cdf9814acd438c77a94e57819f203d2b6ff9c4f1e49374f74322b97e8777",
