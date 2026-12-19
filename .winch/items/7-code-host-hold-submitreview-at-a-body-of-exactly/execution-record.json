@@ -1,0 +1,21 @@
+{
+  "format": "winch-execution-record",
+  "version": 4,
+  "item": "7",
+  "pullRequest": null,
+  "stateComment": null,
+  "counters": {
+    "attempts": 0,
+    "knownCostUsd": 0,
+    "unknownCostAttempts": 0
+  },
+  "publishing": null,
+  "rounds": {
+    "planReview": [],
+    "codeReview": []
+  },
+  "admission": null,
+  "phases": [],
+  "stopped": null,
+  "attempts": []
+}
