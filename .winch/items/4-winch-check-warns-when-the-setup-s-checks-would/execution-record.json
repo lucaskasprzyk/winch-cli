@@ -5,20 +5,21 @@
   "pullRequest": null,
   "stateComment": null,
   "counters": {
-    "attempts": 1,
-    "knownCostUsd": 0.1003514,
+    "attempts": 2,
+    "knownCostUsd": 0.1827497,
     "unknownCostAttempts": 0
   },
-  "publishing": null,
+  "publishing": {
+    "attempt": "9b1e5d07-82a2-4609-a306-c5e777e31b9d",
+    "step": "plan",
+    "artifact": "plan.md",
+    "sha256": "ea49cdf9814acd438c77a94e57819f203d2b6ff9c4f1e49374f74322b97e8777"
+  },
   "rounds": {
     "planReview": [],
     "codeReview": []
   },
   "admission": null,
   "phases": [],
-  "stopped": {
-    "reason": "open-question",
-    "step": "plan",
-    "round": null
-  }
+  "stopped": null
 }
