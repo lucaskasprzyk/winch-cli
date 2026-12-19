@@ -15,12 +15,7 @@
     "knownCostUsd": 1.3078855,
     "unknownCostAttempts": 0
   },
-  "publishing": {
-    "attempt": "623c39f4-536a-49a3-b3db-a2e0e1ba1908",
-    "step": "fix",
-    "artifact": "review.md",
-    "sha256": "82fd626653e4b91b8f16584e20eaa32e6b97a9f857d717f7ab8e5477d9b49e1f"
-  },
+  "publishing": null,
   "rounds": {
     "planReview": [
       {
