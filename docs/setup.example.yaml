@@ -1,0 +1,110 @@
+# .winch/setup.yaml
+# Example setup file, schema version 1. Reference: docs/setup.md.
+# winch reads this file from the default branch of the remote, never from the working tree.
+# Comments marked "default:" give the value used when the key is left out.
+# Sections marked "kept" are parsed and kept, but nothing acts on them yet.
+version: 1 # required; only 1 exists
+
+# 1. WHERE ITEMS LIVE
+tracker:
+  tool: github # github | linear | jira; default: github
+  signals: # signal -> what the tracker offers: { label: ... } or { status: ... }
+    ready: { label: winch:ready } # default: { label: winch:ready }; the take refuses an item without it
+    run: { label: winch:run } # default: { label: winch:run }
+    needs-human: { label: winch:needs-human } # default: { label: winch:needs-human }; set by a stop of winch run or of the take
+  # Who may start a run on CI: the one who set the run signal must be listed here, as the tracker
+  # names them (GitHub: the login; letter case does not matter; an app is "name[bot]", in quotes;
+  # a login of digits only, such as "123", in quotes too).
+  allowed: [your-login] # default: nobody; an empty list refuses every run on CI
+  # The take: the fields a description must have, by the label its issue form gives each one
+  # (a "### <label>" heading; letter case does not matter). The criteria field is always required.
+  required-fields: [What] # default: [] (only the criteria field)
+  criteria-field: Done when # default: Done when; the field the criteria C1, C2, ... come from
+  close: native # kept; native | { status: Done }
+  stage: milestone # kept; milestone | project | version | epic
+
+# 2. HOW TO CHECK A CHANGE
+# Run in this order by /bin/sh -c in the repository root after the agent of a step that changes code
+# (phase, fix); winch commits that step's change only when every command exits 0 within
+# limits.check-seconds and no command changed a file that is not ignored (checks may only read).
+# default: none, and a step that changes code then does not start.
+checks: [npm test, npm run lint]
+product: # kept
+  kind: none # web | cli | api | mobile | none
+  status: unknown # unknown | unrunnable | verified-local | verified-ci
+
+# 3. WHO EXECUTES
+# A profile: provider, model, effort (optional) and account. The file never holds secrets:
+# an account is `subscription` (local only) or `secret:NAME`, where NAME is an environment variable.
+# Providers that can run: claude, openrouter (docs/setup.md, "Providers").
+profiles:
+  opus-sub:
+    {
+      provider: claude,
+      model: claude-opus-5-5,
+      effort: high,
+      account: subscription,
+    }
+  opus-api:
+    {
+      provider: claude,
+      model: claude-opus-5-5,
+      effort: high,
+      account: secret:ANTHROPIC_API_KEY,
+    }
+  or-review: # openrouter: Claude Code through OpenRouter, Claude models only, a secret:NAME account only
+    {
+      provider: openrouter,
+      model: anthropic/claude-haiku-5.5,
+      account: secret:OPENROUTER_API_KEY,
+    }
+allowed: { local: [opus-sub], ci: [opus-api, or-review] } # default: nothing is allowed
+default: { local: opus-sub, ci: opus-api } # no default; a place without one cannot run
+steps: # per step and place; default: the place's default profile; steps: plan, plan-review, phase, review, fix
+  plan-review: { ci: or-review } # a reviewer on another model than the author
+  review: { ci: or-review }
+  phase: { ci: opus-api, fallback: or-review } # fallback: kept, not acted on yet; allowed where the step names a profile
+
+# 4. HOW MUCH IS ALLOWED
+# rounds, fix-attempts, budget-usd: no defaults; a key left out or empty sets no limit; winch run does not start without rounds and fix-attempts
+# budget-usd: refuses a step once the item's known cost is at or above it, checked before every step;
+#   inside winch run the refusal stops the run (event comment, needs-human)
+# rounds: per review loop (plan review, code review), each on its own; winch run stops on the request-changes of
+#   the last round
+# fix-attempts: more attempts inside winch run after a failure the step lists as the agent's to repair (an
+#   incomplete plan, a review winch cannot count, red checks of a phase or a fix, a fix's missing or refused
+#   answer, or a review.md the fix left as it was), counted for each phase and each code review round on its own
+# check-seconds: how long each command of checks may run, at most 2147483; default: 600 (a check that never ends
+#   must not hold a run)
+limits: { rounds: 3, fix-attempts: 2, budget-usd: 10, check-seconds: 600 }
+
+# 5. WHO MERGES
+# manual: a person merges. auto: after a binding approve on CI winch asks the host to merge the approved commit when
+#   every condition holds; what that needs from the repository: docs/setup.md, "merge"
+merge: manual # manual | auto; default: manual
+# Paths a person merges also with merge: auto: a change that touches one is not merged by winch. A file or a directory
+#   (a directory covers everything below it), relative to the repository root, no patterns; docs/setup.md, "person-merges".
+#   A winch that does not know this key refuses the whole setup, so update the program first.
+person-merges: [] # default: []; e.g. [templates/, .github/CODEOWNERS, package.json]
+# The code review: advisory (a comment a person reads) or binding (a native review of the pull
+# request under the reviewer's identity, which counts toward the merge). Locally always advisory.
+reviewer:
+  identity: "winch-reviewer[bot]" # the account as the code host names it; a GitHub App is "name[bot]", in quotes
+  # Binding on CI needs the job that publishes the review (#76); until it exists, keep advisory. Then:
+  #   weight: { local: advisory, ci: binding }
+  weight: { local: advisory, ci: advisory } # default: advisory in both places; binding needs identity
+
+# 6. WHERE THE ATTEMPTS ON CI ARE COUNTED
+# winch-metrics: the branch of that name on origin, so the metrics comment counts the attempts of every job. Everybody who
+#   can read the repository can then read the cost, times, model and outcome of each attempt.
+# file: only .winch-metrics/journal.jsonl in the job's clone, as outside CI; no branch is written
+metrics: { ci: winch-metrics } # winch-metrics | file; default: winch-metrics
+
+# 7. WHERE FILES GO (defaults, usually unchanged)
+paths:
+  # The vision file, read from the default branch and handed to plan, phase and fix as vision.md.
+  # A path inside the repository; default: docs/vision.md. No file there: no vision, and the prompt says so.
+  vision: docs/vision.md
+  # topics: topics # kept
+  # commit-topics: false # kept
+  # archive: archive # kept

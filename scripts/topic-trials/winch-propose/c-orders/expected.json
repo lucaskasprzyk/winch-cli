@@ -1,0 +1,15 @@
+{
+  "parts": 2,
+  "sourceQuestion": {
+    "partNaming": "src/export.js",
+    "anyOf": [
+      "separator",
+      "delimiter",
+      "divider",
+      "separates",
+      "separated",
+      "comma",
+      "semicolon"
+    ]
+  }
+}

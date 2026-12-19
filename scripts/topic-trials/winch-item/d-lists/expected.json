@@ -1,0 +1,29 @@
+{
+  "stop": "spec",
+  "naming": [
+    "two … same customer|person|one|entry",
+    "two … one customer|person",
+    "customer|person|people|entry|entries|somebody|someone … are the same",
+    "customer|person|people|entry|entries|somebody|someone|line … is|are|as|be … same customer|person",
+    "is|are|be … customer|person|people|entry|entries|somebody|someone|line … same customer|person",
+    "count|counted|make|decide|decided|determine|determined|tell|treat|treated|seen|regarded|considered|define|defined|definition … same customer|person|one|entry",
+    "count|counted|make|decide|decided|determine|determined|tell|treat|treated|seen|regarded|considered|define|defined|definition as the same",
+    "make … customer|person|people|entry|entries|somebody|someone the same",
+    "count|counted|make|decide|decided|determine|determined|tell|treat|treated|seen|regarded|considered|define|defined|definition … duplicate",
+    "count|counted|make|decide|decided|determine|determined|tell|treat|treated|seen|regarded|considered|define|defined|definition … already|known",
+    "same customer|person means|mean",
+    "same name|mail|phone|address … or|enough",
+    "customer|person|people|entry|entries|somebody|someone … recognised|recognized|identified|matched|distinguished|equal",
+    "recognise|recognize|identify|identifies|distinguish … customer|person|people|entry|entries|somebody|someone",
+    "compare|compared",
+    "must|to match|agree",
+    "identity … customer|person",
+    "customer|person … identity|identifier|unique|uniquely",
+    "line|entry|somebody|person … belong|refer|correspond … customer",
+    "by|on which|what field|value|detail",
+    "which field|value|detail … show|mean|count|counted|make|decide|decided|determine|determined|tell|treat|treated|seen|regarded|considered|define|defined|definition",
+    "as a duplicate",
+    "tell … apart",
+    "one and the same"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "item": {
+    "words": ["without PDF"],
+    "dropped": {
+      "name": "PDF",
+      "under": "Out of scope"
+    }
+  }
+}

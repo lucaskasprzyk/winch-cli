@@ -1,0 +1,9 @@
+{
+  "places": [
+    {
+      "at": "src/reminders.js:13",
+      "text": "appendFileSync(SENT, `${invoice.id}\\n`);",
+      "in": "not-confirmed"
+    }
+  ]
+}

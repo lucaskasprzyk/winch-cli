@@ -1,0 +1,51 @@
+# .winch/setup.yaml of winch-cli itself. Schema and every key: docs/setup.md, "Schema version 1".
+# winch reads this file from origin's default branch, never from the working tree or an item branch.
+version: 1
+
+tracker:
+  tool: github # the repository is the one remote.origin.url names
+  signals:
+    ready: { label: winch:ready }
+    run: { label: winch:run }
+    needs-human: { label: winch:needs-human }
+  allowed: [lucaskasprzyk] # who may set winch:run on CI
+  # The required fields of .github/ISSUE_TEMPLATE/work-item.yml; "Done when" is the criteria field.
+  required-fields: [What, Spec / context reference, Out of scope]
+  criteria-field: Done when
+
+# Lint, type check and the tests without the slowest files (scripts/test-phase.ts), one script the
+# agent of phase, review and fix may run, so a phase fits the CI job's hour (#149). `npm run check`,
+# required on every pull request, still runs every file.
+checks: [npm run check:phase]
+
+profiles:
+  opus-sub:
+    {
+      provider: claude,
+      model: claude-opus-5-5,
+      effort: high,
+      account: subscription,
+    }
+  api-sonnet:
+    {
+      provider: claude,
+      model: claude-sonnet-5-5,
+      account: secret:ANTHROPIC_API_KEY,
+    }
+  api-haiku: # cheap fallback on the same key; the template carries one key only
+    {
+      provider: claude,
+      model: claude-haiku-5-5,
+      account: secret:ANTHROPIC_API_KEY,
+    }
+allowed: { local: [opus-sub], ci: [api-sonnet, api-haiku] }
+default: { local: opus-sub, ci: api-sonnet }
+
+limits: { rounds: 3, fix-attempts: 2, budget-usd: 10, check-seconds: 1200 }
+
+# Who merges: a person, for the first runs (#144).
+merge: manual
+# The code review: binding on CI, through the publish job of the template (#76).
+reviewer:
+  identity: "winch-reviewer-lab[bot]"
+  weight: { local: advisory, ci: binding }

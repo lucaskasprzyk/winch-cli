@@ -1,0 +1,223 @@
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release; must equal the version in package.json at the commit
+        required: true
+        type: string
+      commit:
+        description: Full commit hash to release (40 lower-case hex digits); must be the head of main
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release
+
+env:
+  VERSION: ${{ inputs.version }}
+  COMMIT: ${{ inputs.commit }}
+  REPO: ${{ github.repository }}
+
+jobs:
+  # Everything that runs third-party code (npm ci, the checks, the build, the packed tarball)
+  # stays in this job, which holds only a read token. The write token lives in publish.
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # Before the checkout, so nothing of the repository is installed or run for a commit that is not
+      # the head of main. Both inputs are checked before any step prints them. The commit must also be
+      # the one the run was started at, so the workflow file that runs is the released commit's. The
+      # checkout below names the same commit, so a later move of main does not change what is built.
+      - name: Refuse unless the inputs name the head of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::release.yml releases only when it is started from main"
+            exit 1
+          fi
+          version='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
+          if [[ ! "$VERSION" =~ $version ]]; then
+            echo "::error::version must be a version number such as 1.2.3 or 1.2.3-rc.1"
+            exit 1
+          fi
+          if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::commit must be a full commit hash: 40 lower-case hex digits"
+            exit 1
+          fi
+          if [[ "$GITHUB_SHA" != "$COMMIT" ]]; then
+            echo "::error::commit $COMMIT is not the commit this run was started at, $GITHUB_SHA"
+            exit 1
+          fi
+          head=$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)
+          if [[ "$head" != "$COMMIT" ]]; then
+            echo "::error::commit $COMMIT is not the head of main, which is $head"
+            exit 1
+          fi
+          echo "commit $COMMIT is the head of main"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+
+      - name: Refuse unless the checkout is the commit
+        run: |
+          set -euo pipefail
+          actual=$(git rev-parse HEAD)
+          if [[ "$actual" != "$COMMIT" ]]; then
+            echo "::error::the checkout is $actual, not $COMMIT"
+            exit 1
+          fi
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Refuse unless version matches package.json at the commit
+        run: |
+          set -euo pipefail
+          actual=$(node -p 'require("./package.json").version')
+          if [[ "$VERSION" != "$actual" ]]; then
+            echo "::error::version '$VERSION' does not equal package.json version '$actual' at $COMMIT"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check
+        run: npm run check
+
+      - name: Pack and smoke-test the tarball
+        run: |
+          set -euo pipefail
+          npm pack
+          tarball="winch-cli-$VERSION.tgz"
+          printed=$(npx --yes "./$tarball" --version)
+          if [[ "$printed" != "$VERSION" ]]; then
+            echo "::error::$tarball --version printed '$printed', expected '$VERSION'"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tarball
+          path: winch-cli-${{ inputs.version }}.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    # The environment's only deployment branch is main. With this file a run started from another
+    # branch stops in the first step of build; a copy on another branch that drops that step stops
+    # here, before any step, as long as the copy names the environment.
+    environment: release
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # Again, because main can move while build runs: the release is made only of a commit that was
+      # the head of main when build started and when publish started.
+      - name: Refuse unless the inputs name the head of main
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::release.yml releases only when it is started from main"
+            exit 1
+          fi
+          version='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
+          if [[ ! "$VERSION" =~ $version ]]; then
+            echo "::error::version must be a version number such as 1.2.3 or 1.2.3-rc.1"
+            exit 1
+          fi
+          if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::commit must be a full commit hash: 40 lower-case hex digits"
+            exit 1
+          fi
+          if [[ "$GITHUB_SHA" != "$COMMIT" ]]; then
+            echo "::error::commit $COMMIT is not the commit this run was started at, $GITHUB_SHA"
+            exit 1
+          fi
+          head=$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)
+          if [[ "$head" != "$COMMIT" ]]; then
+            echo "::error::commit $COMMIT is not the head of main, which is $head"
+            exit 1
+          fi
+          echo "commit $COMMIT is the head of main"
+
+      - name: Refuse if the tag already exists
+        run: |
+          set -euo pipefail
+          if out=$(gh api "repos/$REPO/git/ref/tags/v$VERSION" 2>&1); then
+            echo "::error::tag v$VERSION already exists"
+            exit 1
+          elif [[ "$out" != *"HTTP 404"* ]]; then
+            # Only the status of GitHub's answer is printed: a printed line can be read as a command.
+            status=unknown
+            http='HTTP ([0-9]{3})'
+            if [[ "$out" =~ $http ]]; then status=${BASH_REMATCH[1]}; fi
+            echo "::error::could not check whether tag v$VERSION exists: HTTP status $status"
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarball
+
+      # The notes are the version's section of CHANGELOG.md at the commit: from its heading `## [<version>]`
+      # (alone or followed by ` - <date>`) up to the next `## ` heading, link definition or HTML comment
+      # outside a code fence. Only a missing file (HTTP 404), a missing section or one without text leave
+      # the notes to GitHub; any other failure stops the release. Nothing of the file is printed: a
+      # printed line can be read as a command.
+      - name: Write the release notes
+        run: |
+          set -euo pipefail
+          rm -f notes.md
+          err=$(mktemp)
+          trap 'rm -f "$err"' EXIT
+          if changelog=$(gh api -H "Accept: application/vnd.github.raw" "repos/$REPO/contents/CHANGELOG.md?ref=$COMMIT" 2>"$err"); then
+            awk -v head="## [$VERSION]" '
+              !on { if ($0 == head || index($0, head " - ") == 1) on = 1; next }
+              /^(```|~~~)/ { fence = !fence }
+              !fence && (/^## / || /^\[[^]]+\]: / || /^<!--/) { exit }
+              { line[++n] = $0 }
+              END { while (n > 0 && line[n] !~ /[^[:space:]]/) n--; for (i = 1; i <= n; i++) print line[i] }
+            ' <<<"$changelog" >notes.md
+          elif [[ "$(cat "$err")" != *"HTTP 404"* ]]; then
+            status=unknown
+            http='HTTP ([0-9]{3})'
+            if [[ "$(cat "$err")" =~ $http ]]; then status=${BASH_REMATCH[1]}; fi
+            echo "::error::could not read CHANGELOG.md at $COMMIT: HTTP status $status"
+            exit 1
+          fi
+          if [[ -s notes.md ]]; then
+            echo "release notes: the section $VERSION of CHANGELOG.md"
+          else
+            rm -f notes.md
+            echo "release notes: generated by GitHub, since CHANGELOG.md has no section $VERSION with text"
+          fi
+
+      - name: Create tag and GitHub Release
+        run: |
+          set -euo pipefail
+          prerelease=()
+          if [[ "$VERSION" == *-* ]]; then prerelease=(--prerelease); fi
+          notes=(--generate-notes)
+          if [[ -f notes.md ]]; then notes=(--notes-file notes.md); fi
+          gh release create "v$VERSION" "winch-cli-$VERSION.tgz" \
+            --repo "$REPO" \
+            --target "$COMMIT" \
+            --title "v$VERSION" \
+            "${notes[@]}" \
+            "${prerelease[@]}"

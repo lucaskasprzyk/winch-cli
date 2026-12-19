@@ -1,0 +1,31 @@
+{
+  "issue-not-ready": {
+    "number": 6,
+    "url": "https://api.github.com/repos/acme/tracker/issues/6",
+    "html_url": "https://github.com/acme/tracker/issues/6",
+    "title": "Run one step",
+    "body": "### What\n\nRun one step.\n\n### Done when\n\n- `hello` prints a greeting.",
+    "state": "open",
+    "labels": [{ "name": "winch:run" }],
+    "comments": 0
+  },
+  "issue-no-done-when": {
+    "number": 6,
+    "url": "https://api.github.com/repos/acme/tracker/issues/6",
+    "html_url": "https://github.com/acme/tracker/issues/6",
+    "title": "Run one step",
+    "body": "### What\n\nRun one step.\n\n### Out of scope\n\n_No response_",
+    "state": "open",
+    "labels": [{ "name": "winch:ready" }],
+    "comments": 0
+  },
+  "question-comment": {
+    "id": 4001,
+    "url": "https://api.github.com/repos/acme/tracker/issues/comments/4001",
+    "html_url": "https://github.com/acme/tracker/issues/6#issuecomment-4001",
+    "issue_url": "https://api.github.com/repos/acme/tracker/issues/6",
+    "body": "### Question\\: Run one step"
+  },
+  "labels-after": [{ "name": "winch:ready" }, { "name": "winch:needs-human" }],
+  "labels-without-ready": [{ "name": "winch:needs-human" }]
+}

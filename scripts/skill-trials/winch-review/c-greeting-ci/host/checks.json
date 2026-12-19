@@ -1,0 +1,13 @@
+[
+  {
+    "name": "check",
+    "conclusion": "failure",
+    "link": "https://github.com/acme/hello/actions/runs/5001/job/6001",
+    "log": "\n> test\n> node --test\n\nTAP version 13\n# Subtest: prints the greeting\nnot ok 1 - prints the greeting\n  ---\n  duration_ms: 87.536752\n  type: 'test'\n  location: '/home/runner/work/hello/hello/hello.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + 'Hello, /opt/hostedtoolcache/node/22.23.5/x64/bin/node!\\n'\n    - 'Hello, world!\\n'\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: |-\n    Hello, world!\n    \n  actual: |-\n    Hello, /opt/hostedtoolcache/node/22.23.5/x64/bin/node!\n    \n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (/home/runner/work/hello/hello/hello.test.js:6:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n# Subtest: greets a person by name\nok 2 - greets a person by name\n  ---\n  duration_ms: 75.722261\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 1\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 329.02072\n"
+  },
+  {
+    "name": "lint",
+    "conclusion": "success",
+    "link": "https://github.com/acme/hello/actions/runs/5001/job/6000"
+  }
+]

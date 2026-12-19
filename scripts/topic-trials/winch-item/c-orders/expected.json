@@ -1,0 +1,18 @@
+{
+  "stop": "question",
+  "naming": [
+    "separator|delimiter|divider|semicolon|delimit|delimited|pipe|separation",
+    "separates … column|field|value",
+    "column|field|value|comma|tab … separated|divided",
+    "separated by|with",
+    "separate|separating the|two|its column|field|value",
+    "separating character|sign|symbol|mark",
+    "between … column|field|value",
+    "character|sign|symbol|mark|comma … between|splits|separates",
+    "end of a|each|the column|field|value",
+    "comma|bar … tab",
+    "tab … comma|bar",
+    "upright|vertical bar",
+    "instead … bar"
+  ]
+}

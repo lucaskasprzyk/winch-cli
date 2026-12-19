@@ -1,0 +1,7 @@
+{
+  "name": "rota",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}

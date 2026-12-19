@@ -1,0 +1,364 @@
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { renderMarkdown } from "../src/content/markdown.ts";
+import { pullRequestMarkdown } from "../src/host/github.ts";
+import {
+  type BodyInput,
+  changedPaths,
+  pullRequestContent,
+  steersChecks,
+} from "../src/pull-request.ts";
+import type { ItemSession } from "../src/step.ts";
+import { git, gitEnv, makeRepos, writeFile } from "./helpers/git-repo.ts";
+
+describe("the files that decide what the checks do (#44)", () => {
+  const CHECKS = ["npm test", "sh ./scripts/check.sh && make lint"];
+
+  for (const [path, why] of [
+    ["package.json", /scripts and dependencies/],
+    ["packages/web/package.json", /scripts and dependencies/],
+    ["scripts/check.sh", /a command of the setup's checks names it/],
+    ["test/greeting.test.ts", /^a test$/],
+    ["src/__tests__/greeting.ts", /^a test$/],
+    ["src/greeting.spec.js", /^a test$/],
+    ["pkg/greeting_test.go", /^a test$/],
+    ["tests/test_greeting.py", /^a test$/],
+    ["conftest.py", /^a test$/],
+    ["biome.json", /test or lint configuration/],
+    ["tsconfig.build.json", /test or lint configuration/],
+    ["eslint.config.mjs", /test or lint configuration/],
+    [".eslintrc.cjs", /test or lint configuration/],
+    ["vitest.config.ts", /test or lint configuration/],
+    ["pyproject.toml", /test or lint configuration/],
+    ["Makefile", /test or lint configuration/],
+    ["test/tsconfig.json", /test or lint configuration/],
+    ["tests/jest.config.json", /test or lint configuration/],
+    ["types/greeting.test.d.ts", /^a test$/],
+    ["package-lock.json", /which versions of the tools/],
+    ["web/yarn.lock", /which versions of the tools/],
+    ["pnpm-lock.yaml", /which versions of the tools/],
+    ["jest.config.json", /test or lint configuration/],
+    ["babel.config.js", /test or lint configuration/],
+    [".babelrc", /test or lint configuration/],
+  ] as const) {
+    it(`recognises ${path}`, () => {
+      assert.match(steersChecks(path, CHECKS) ?? "", why);
+    });
+  }
+
+  for (const path of [
+    "src/greeting.ts",
+    "README.md",
+    "scripts/check.sh.bak",
+    "docs/testing.md",
+    "src/contest.ts",
+  ]) {
+    it(`does not take ${path} for one`, () => {
+      assert.equal(steersChecks(path, CHECKS), null);
+    });
+  }
+});
+
+function input(lines: number, checks = ""): BodyInput {
+  return {
+    item: {
+      ref: "1",
+      title: "Add a greeting",
+      description: "",
+      descriptionRevision: "1",
+      closed: false,
+      signals: [],
+    },
+    branch: "winch/1-add-a-greeting",
+    base: "main",
+    itemDir: ".winch/items/1-add-a-greeting",
+    plan: "# Plan\n\n## End state\n\nThe greeting is there.\n\n## Phase 1 — Greet\n\nIntent: greet.\n",
+    phases: [
+      {
+        phase: 1,
+        title: "Greet",
+        commit: "a".repeat(40),
+        fixAttempts: 1,
+        path: ".winch/items/1-add-a-greeting/phases/1.md",
+        text: `# Phase 1\n\n## Conditions\n\n${Array.from({ length: lines }, (_, n) => `- condition ${n}`).join("\n")}\n\n## Stop\n\nnone\n\n## Checks by winch\n\n| Command | Result | Time |\n${checks}`,
+      },
+    ],
+    changed: [{ change: "changed", path: "package.json" }],
+    checks: ["npm test"],
+    human: [],
+    product: [],
+  };
+}
+
+describe("the body of the pull request (#44)", () => {
+  it("is built whole when it fits, with the fix attempts of a phase and nothing cut", () => {
+    const body = renderMarkdown(pullRequestContent(input(3)));
+    assert.match(body, /^- Fix attempts after red checks\\: 1$/m);
+    assert.match(body, /^- \\- condition 2$/m);
+    assert.doesNotMatch(body, /Cut here/);
+  });
+
+  it("halves the longest text from the end until it fits, keeping winch's own lines", () => {
+    const limit = 2500;
+    const content = pullRequestContent(
+      input(500),
+      (body) => Buffer.byteLength(renderMarkdown(body)) <= limit,
+    );
+    const body = renderMarkdown(content);
+    assert.ok(Buffer.byteLength(body) <= limit);
+    assert.match(body, /^- Commit\\: a{40}$/m);
+    assert.match(body, /^- \\- condition 0$/m);
+    assert.doesNotMatch(body, /condition 499/);
+    assert.match(
+      body,
+      /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/1-add-a-greeting\/phases\/1\.md on winch\/1-add-a-greeting\.$/m,
+    );
+    assert.match(body, /^- package\.json \(changed\)/m);
+  });
+
+  it("halves a single long line too", () => {
+    const one = input(0);
+    one.plan = `## End state\n\n${"x".repeat(20000)}\n`;
+    const body = renderMarkdown(
+      pullRequestContent(
+        one,
+        (content) => Buffer.byteLength(renderMarkdown(content)) <= 4000,
+      ),
+    );
+    assert.ok(Buffer.byteLength(body) <= 4000);
+    assert.match(body, /^- x+ …$/m);
+  });
+
+  describe("what the cut takes first", () => {
+    /**
+     * A branch that changes 300 tests and a package.json, a plan with a condition a person
+     * checks, a phase with 100 lines of conditions and winch's table of three checks.
+     */
+    function large(): BodyInput {
+      const big = input(
+        100,
+        "| `npm test` | exit 0 | 1.0 s |\n| `npm run lint` | exit 0 | 0.5 s |\n| `true` | exit 0 | 0.0 s |\n",
+      );
+      big.changed = [
+        ...Array.from({ length: 300 }, (_, n) => ({
+          change: "changed",
+          path: `test/case-${n}.test.ts`,
+        })),
+        { change: "changed", path: "package.json" },
+      ];
+      big.human = ["phase 1: the greeting reads well"];
+      return big;
+    }
+
+    function cutTo(limit: number): string {
+      const body = renderMarkdown(
+        pullRequestContent(
+          large(),
+          (content) => Buffer.byteLength(renderMarkdown(content)) <= limit,
+        ),
+      );
+      assert.ok(Buffer.byteLength(body) <= limit);
+      return body;
+    }
+
+    function kept(body: string): void {
+      assert.match(
+        body,
+        /^- Phase 1\\: the greeting reads well \(check\\: human/m,
+      );
+      assert.match(body, /^- package\.json \(changed\)/m);
+      assert.match(
+        body,
+        /^- \\\| \\`npm run lint\\` \\\| exit 0 \\\| 0\.5 s \\\|$/m,
+      );
+      assert.match(body, /^- Checks by winch, its own run after the agent/m);
+      assert.match(body, /^- Conditions, as the agent wrote them/m);
+      assert.match(body, /^- Commit\\: a{40}$/m);
+    }
+
+    it("cuts the agent's conditions before the list of changed files and winch's checks", () => {
+      const whole = Buffer.byteLength(
+        renderMarkdown(pullRequestContent(large())),
+      );
+      const body = cutTo(whole - 500);
+      kept(body);
+      assert.doesNotMatch(body, /condition 99$/m);
+      assert.match(body, /^- test\/case-299\.test\.ts \(changed\)/m);
+      assert.match(
+        body,
+        /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/1-add-a-greeting\/phases\/1\.md on winch\/1-add-a-greeting\.$/m,
+      );
+    });
+
+    it("then cuts the changed tests, and keeps package.json, the condition for a person and winch's checks", () => {
+      const body = cutTo(6000);
+      kept(body);
+      assert.doesNotMatch(body, /condition \d/);
+      assert.doesNotMatch(body, /case-299/);
+      assert.match(
+        body,
+        /^- Cut here to fit the host's limit for a body; the whole text is in the output of git diff --name-status --no-renames main\.\.\.winch\/1-add-a-greeting\.$/m,
+      );
+    });
+    it("keeps the condition for a person and winch's own lines when everything that may be cut is cut, the list of changed files included", () => {
+      // The smallest limit the body can be cut to: below it, nothing is left to cut.
+      let lo = 0;
+      let hi = Buffer.byteLength(renderMarkdown(pullRequestContent(large())));
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        try {
+          cutTo(mid);
+          hi = mid;
+        } catch {
+          lo = mid + 1;
+        }
+      }
+      const body = cutTo(lo);
+      assert.match(
+        body,
+        /^- Phase 1\\: the greeting reads well \(check\\: human/m,
+      );
+      assert.match(body, /^- Commit\\: a{40}$/m);
+      assert.match(body, /^- Checks by winch, its own run after the agent/m);
+      assert.doesNotMatch(
+        body,
+        /condition \d|case-\d|package\.json|npm run lint/,
+      );
+      assert.match(
+        body,
+        /^- Cut here to fit the host's limit for a body; the whole text is in the output of git diff --name-status --no-renames main\.\.\.winch\/1-add-a-greeting\.$/m,
+      );
+    });
+  });
+
+  it("reaches GitHub with winch's own branch, File: and cut lines as they are when the item's slug holds a keyword and a digit", () => {
+    const fix = input(400);
+    fix.branch = "winch/7-fix-2-bugs";
+    fix.itemDir = ".winch/items/7-fix-2-bugs";
+    const [phase] = fix.phases;
+    if (phase !== undefined) {
+      fix.phases = [{ ...phase, path: `${fix.itemDir}/phases/1.md` }];
+    }
+    const content = pullRequestContent(
+      fix,
+      (body) => Buffer.byteLength(pullRequestMarkdown(body)) <= 3000,
+    );
+    const body = pullRequestMarkdown(content);
+    assert.match(body, /^- \*\*Branch:\*\* winch\/7-fix-2-bugs$/m);
+    assert.match(
+      body,
+      /^- File\\: \.winch\/items\/7-fix-2-bugs\/phases\/1\.md$/m,
+    );
+    assert.match(
+      body,
+      /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/7-fix-2-bugs\/phases\/1\.md on winch\/7-fix-2-bugs\.$/m,
+    );
+    assert.doesNotMatch(body, /"fix"/);
+  });
+
+  it("drops a single line of at most 200 characters instead of halving it", () => {
+    const one = input(0);
+    one.plan = `## End state\n\n${"y".repeat(200)}\n`;
+    const whole = renderMarkdown(pullRequestContent(one));
+    const body = renderMarkdown(
+      pullRequestContent(
+        one,
+        (content) =>
+          Buffer.byteLength(renderMarkdown(content)) < Buffer.byteLength(whole),
+      ),
+    );
+    assert.doesNotMatch(body, /y{10}/);
+    assert.match(body, /^#### End state\n\n- Cut here to fit/m);
+  });
+
+  it("throws when nothing is left to cut and the body still does not fit", () => {
+    assert.throws(
+      () => pullRequestContent(input(3), () => false),
+      /does not fit the host's limit even with all text from the item's files cut/,
+    );
+  });
+});
+
+describe("a submodule in the body and in changedPaths() (#186)", () => {
+  const SUBMODULE =
+    "a submodule: the diff shows which commit it names, not what that commit holds";
+
+  it("stands first under To look at, with its words, also when its path looks like a test", () => {
+    const one = input(1);
+    one.changed = [
+      { change: "changed", path: "package.json" },
+      { change: "added", path: "test/vendor/lib", submodule: true },
+      { change: "changed", path: "deps/other", submodule: true },
+    ];
+    const body = renderMarkdown(pullRequestContent(one));
+    const at = (text: string) => body.indexOf(text);
+    // The Markdown of the body escapes each colon.
+    const words = SUBMODULE.replaceAll(":", "\\:");
+    assert.ok(at(`- test/vendor/lib (added)\\: ${words}`) > -1, body);
+    assert.ok(at(`- deps/other (changed)\\: ${words}`) > -1, body);
+    assert.ok(
+      at("test/vendor/lib (added)") < at("package.json (changed)"),
+      "a submodule comes before the other files",
+    );
+    assert.ok(at("deps/other (changed)") < at("package.json (changed)"));
+    assert.doesNotMatch(body, /test\/vendor\/lib \(added\)\\: a test/);
+  });
+
+  it("gives a hidden submodule, new, moved and removed, as one of changedPaths() on a real repository", () => {
+    const r = makeRepos({ "keep.txt": "kept\n", "gone/x": "x\n" });
+    try {
+      const stage = (commits: Record<string, string>) => {
+        writeFile(
+          join(r.work, ".gitmodules"),
+          Object.keys(commits)
+            .map(
+              (path) =>
+                `[submodule "${path}"]\n\tpath = ${path}\n\turl = https://host.example/${path}\n\tignore = all\n`,
+            )
+            .join(""),
+        );
+        git(r.work, "add", ".gitmodules");
+        for (const [path, commit] of Object.entries(commits)) {
+          mkdirSync(join(r.work, path), { recursive: true });
+          git(
+            r.work,
+            "update-index",
+            "--add",
+            "--cacheinfo",
+            `160000,${commit},${path}`,
+          );
+        }
+      };
+      stage({ moved: "1".repeat(40), removed: "2".repeat(40) });
+      git(r.work, "commit", "--quiet", "-m", "Two submodules");
+      const base = git(r.work, "rev-parse", "HEAD");
+      stage({ moved: "3".repeat(40), fresh: "4".repeat(40) });
+      git(r.work, "rm", "--quiet", "--cached", "removed");
+      writeFile(join(r.work, "plain.txt"), "plain\n");
+      git(r.work, "add", "plain.txt");
+      git(r.work, "commit", "--quiet", "-m", "Change them");
+      const session = {
+        repoDir: r.work,
+        env: gitEnv,
+        tip: git(r.work, "rev-parse", "HEAD"),
+        itemDir: ".winch/items/1-x",
+        branch: { branch: "winch/1-x" },
+      } as unknown as ItemSession;
+      assert.deepEqual(
+        changedPaths(session, base).filter(
+          (entry) => entry.path !== ".gitmodules",
+        ),
+        [
+          { change: "added", path: "fresh", submodule: true },
+          { change: "changed", path: "moved", submodule: true },
+          { change: "added", path: "plain.txt" },
+          { change: "deleted", path: "removed", submodule: true },
+        ],
+      );
+    } finally {
+      r.cleanup();
+    }
+  });
+});

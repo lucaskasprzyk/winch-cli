@@ -1,0 +1,109 @@
+name: agent-setup-guards
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  guards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: AGENTS.md size budget
+        shell: bash
+        run: |
+          budget=150
+          [ -f AGENTS.md ] || exit 0
+          lines=$(wc -l < AGENTS.md | tr -d ' ')
+          if [ "$lines" -gt "$budget" ]; then
+            echo "::error file=AGENTS.md::AGENTS.md has $lines lines, over the budget of $budget (rule: the root AGENTS.md stays within $budget lines; move detail to docs/)"
+            exit 1
+          fi
+          echo "AGENTS.md has $lines lines, within the budget of $budget"
+      - name: Host skill-link parity
+        shell: bash
+        run: |
+          shopt -s nullglob
+          rc=0
+          # One row per known installer: name, package, dotted path of the skill names in its manifest,
+          # the Claude manifest, the Codex manifest, the hosts it has an install command for.
+          installers='10x-cli @przeprogramowani/10x-cli files.skills .claude/.10x-cli-manifest.json .agents/.10x-cli-manifest.json claude,codex'
+          manifest_names() {
+            node -e 'let m; try { m = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); } catch { process.exit(0); }
+          if (!m || m.package !== process.argv[2]) process.exit(0);
+          let v = m; for (const k of process.argv[3].split(".")) v = v && typeof v === "object" ? v[k] : undefined;
+          if (v && typeof v === "object" && !Array.isArray(v)) console.log(Object.keys(v).join("\n"));' "$1" "$2" "$3"
+          }
+          # Lines "installer host skill hosts": a skill a manifest lists and its real directory holds.
+          claims=""
+          while read -r inst pkg path cm xm hosts; do
+            for host in claude codex; do
+              if [ "$host" = claude ]; then manifest=$cm; skills=.claude/skills; else manifest=$xm; skills=.agents/skills; fi
+              [ -f "$manifest" ] || continue
+              for name in $(manifest_names "$manifest" "$pkg" "$path"); do
+                case $name in .*|*/*) continue ;; esac
+                if [ -d "$skills/$name" ] && [ ! -L "$skills/$name" ]; then claims="$claims$inst $host $name $hosts"$'\n'; fi
+              done
+            done
+          done <<< "$installers"
+          # A skill an installer owns: accepted when both hosts hold it from the installer's manifests (no bytes compared);
+          # held by one host, it fails while the installer has a command for the other host and is a spoken exception when not.
+          owned() {
+            local lines inst held other hosts
+            lines=$(printf '%s' "$claims" | awk -v n="$1" '$3 == n')
+            [ -n "$lines" ] || return 1
+            inst=$(printf '%s\n' "$lines" | awk 'NR == 1 { print $1 }')
+            hosts=$(printf '%s\n' "$lines" | awk 'NR == 1 { print $4 }')
+            [ "$(printf '%s\n' "$lines" | awk -v i="$inst" '$1 == i' | wc -l | tr -d ' ')" -ge 2 ] && return 0
+            held=$(printf '%s\n' "$lines" | awk 'NR == 1 { print $2 }')
+            if [ "$held" = claude ]; then other=codex; else other=claude; fi
+            # Each skill is reported once: by the loop over the host that holds it.
+            [ "$held" = "$2" ] || return 0
+            case ",$hosts," in
+              *",$other,"*)
+                echo "::error::$1 is listed in the $held manifest of $inst only (rule: run $inst for the $other host)"
+                rc=1 ;;
+              *) echo "::notice::$1 is held by $inst for $held only: $inst has no command for $other, so host parity is a spoken exception" ;;
+            esac
+            return 0
+          }
+          for dir in .agents/skills/*/; do
+            name=$(basename "$dir")
+            if owned "$name" codex; then continue; fi
+            if [ ! -e ".claude/skills/$name" ] && [ ! -L ".claude/skills/$name" ]; then
+              echo "::error::.claude/skills/$name is missing (rule: every .agents/skills/<name>/ has a .claude/skills/<name> link to ../../.agents/skills/<name>)"
+              rc=1
+            fi
+          done
+          for entry in .claude/skills/*; do
+            name=$(basename "$entry")
+            if owned "$name" claude; then continue; fi
+            if [ -L "$entry" ]; then
+              target=$(readlink "$entry")
+              if [ "$target" != "../../.agents/skills/$name" ]; then
+                echo "::error::$entry points to $target (rule: the link target is ../../.agents/skills/$name)"
+                rc=1
+                continue
+              fi
+              if [ ! -e "$entry" ]; then
+                echo "::error::$entry does not resolve (rule: the link target ../../.agents/skills/$name must exist)"
+                rc=1
+                continue
+              fi
+            fi
+            if [ ! -d ".agents/skills/$name" ]; then
+              echo "::error::$entry has no .agents/skills/$name (rule: .claude/skills/<name> exists only for an .agents/skills/<name>/)"
+              rc=1
+              continue
+            fi
+            if [ ! -L "$entry" ] && ! diff -r "$entry" ".agents/skills/$name" > /dev/null; then
+              echo "::error::$entry is a copy that differs from .agents/skills/$name (rule: a copy equals .agents/skills/<name>; prefer the link)"
+              rc=1
+            fi
+          done
+          exit $rc

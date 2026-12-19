@@ -1,0 +1,94 @@
+name: review
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+        type: number
+      sha:
+        description: Full commit SHA the review is about; must be the pull request's current head
+        required: true
+        type: string
+      verdict:
+        description: Review verdict
+        required: true
+        type: choice
+        options: [approve, request-changes]
+      body:
+        description: Review body
+        required: true
+        type: string
+      approve-owner-reserved:
+        description: >-
+          Approve the repository owner's own pull request that changes an owner-reserved path or the package
+          version; the review body then lists every matched file. Off by default.
+        required: false
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: review-${{ inputs.pr }}
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    # The app key lives in this environment, restricted to main, so a workflow run from any
+    # other branch cannot mint the reviewer token.
+    environment: reviewer
+    # The job token checks out this workflow's own commit (the pull request is never checked out) and reads the
+    # check runs and commit statuses of the head; the reviewer app is not given either.
+    permissions:
+      contents: read
+      checks: read
+      statuses: read
+    env:
+      REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      ACTOR: ${{ github.actor }}
+      TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+      PR: ${{ inputs.pr }}
+      SHA: ${{ inputs.sha }}
+      VERDICT: ${{ inputs.verdict }}
+      BODY: ${{ inputs.body }}
+      APPROVE_OWNER_RESERVED: ${{ inputs.approve-owner-reserved }}
+    steps:
+      # The guard runs from the commit this workflow was started from (main, by the environment rule),
+      # never from the pull request under review.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.REVIEWER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.REVIEWER_APP_PRIVATE_KEY }}
+          # contents: read for the comparison with main, package.json at two commits and the
+          # activity list of the head branch.
+          permission-contents: read
+          permission-pull-requests: write
+
+      # Refuses before any review exists: a sha that is not the head of the open pull request, an approval
+      # of a pull request that does not target the default branch, whose head is behind it or whose required
+      # checks are not all success on the sha, and an approval of one that changes an owner-reserved path or
+      # the package version unless it is the owner's own and the run was started with approve-owner-reserved.
+      # The list of paths and the decision live in review-guard.ts.
+      - name: Guard
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          CHECKS_TOKEN: ${{ github.token }}
+        run: node .github/workflows/review-guard.ts guard
+
+      # Submits the review, then reads the pull request again. main dismisses stale approvals when a commit
+      # is pushed, but a push that lands between the guard and the submission comes before the review
+      # exists, so an approval whose head moved, or whose pull request was pointed away from the default
+      # branch, is dismissed here and the run fails.
+      - name: Submit review
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: node .github/workflows/review-guard.ts submit

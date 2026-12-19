@@ -1,0 +1,2522 @@
+{
+  "state-open": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "state-merged": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/8"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 8,
+          "node_id": "PR_kwDOAcme8",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/8",
+          "html_url": "https://github.com/acme/widgets/pull/8",
+          "state": "closed",
+          "merged": true,
+          "merge_commit_sha": "9d1f3b5a7c9e1032b5d7f9a1c3e5a7c9e1b3d5f7",
+          "head": {
+            "ref": "winch/5-merged",
+            "sha": "5c7e9a1b3d5f7092a4c6e8f0b2d4f6a8c0e2a4c6",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "state-closed": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/9"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 9,
+          "node_id": "PR_kwDOAcme9",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/9",
+          "html_url": "https://github.com/acme/widgets/pull/9",
+          "state": "closed",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/4-closed",
+            "sha": "2b4d6f8a0c2e4096b8d0f2a4c6e8a0c2e4b6d8f0",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "state-fork": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/10"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 10,
+          "node_id": "PR_kwDOAcme10",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/10",
+          "html_url": "https://github.com/acme/widgets/pull/10",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "patch-1",
+            "sha": "7a9c1e3b5d7f9014a6c8e0b2d4f6a8c0e2b4d6f8",
+            "repo": {
+              "full_name": "mallory/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "state-missing": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/404"
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "message": "Not Found"
+        }
+      }
+    }
+  ],
+  "review-head": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/repos/acme/widgets/pulls/7/reviews",
+        "body": {
+          "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "event": "APPROVE",
+          "body": "$REVIEW_BODY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 4001,
+          "user": {
+            "login": "winch-reviewer[bot]"
+          },
+          "body": "$REVIEW_BODY",
+          "state": "APPROVED",
+          "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "submitted_at": "2026-12-01T11:00:00Z",
+          "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4001",
+          "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 4001,
+            "user": {
+              "login": "winch-reviewer[bot]"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "APPROVED",
+            "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "submitted_at": "2026-12-01T11:00:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4001",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          }
+        ]
+      }
+    }
+  ],
+  "review-not-head": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "8e4b1d7a2c6f3095b8d0e1f2a3b4c5d6e7f80912",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": []
+      }
+    }
+  ],
+  "verdict-other-commit": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/repos/acme/widgets/pulls/7/reviews",
+        "body": {
+          "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "event": "APPROVE",
+          "body": "$REVIEW_BODY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 4001,
+          "user": {
+            "login": "winch-reviewer[bot]"
+          },
+          "body": "$REVIEW_BODY",
+          "state": "APPROVED",
+          "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "submitted_at": "2026-12-01T11:00:00Z",
+          "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4001",
+          "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "8e4b1d7a2c6f3095b8d0e1f2a3b4c5d6e7f80912",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/repos/acme/widgets/pulls/7/reviews",
+        "body": {
+          "commit_id": "8e4b1d7a2c6f3095b8d0e1f2a3b4c5d6e7f80912",
+          "event": "REQUEST_CHANGES",
+          "body": "$REVIEW_BODY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 4002,
+          "user": {
+            "login": "winch-reviewer[bot]"
+          },
+          "body": "$REVIEW_BODY",
+          "state": "CHANGES_REQUESTED",
+          "commit_id": "8e4b1d7a2c6f3095b8d0e1f2a3b4c5d6e7f80912",
+          "submitted_at": "2026-12-01T11:05:00Z",
+          "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4002",
+          "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 4001,
+            "user": {
+              "login": "winch-reviewer[bot]"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "APPROVED",
+            "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "submitted_at": "2026-12-01T11:00:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4001",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          },
+          {
+            "id": 4002,
+            "user": {
+              "login": "winch-reviewer[bot]"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "CHANGES_REQUESTED",
+            "commit_id": "8e4b1d7a2c6f3095b8d0e1f2a3b4c5d6e7f80912",
+            "submitted_at": "2026-12-01T11:05:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4002",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          },
+          {
+            "id": 4003,
+            "user": {
+              "login": "octocat"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "CHANGES_REQUESTED",
+            "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "submitted_at": "2026-12-01T11:06:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4003",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 4001,
+            "user": {
+              "login": "winch-reviewer[bot]"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "APPROVED",
+            "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "submitted_at": "2026-12-01T11:00:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4001",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          },
+          {
+            "id": 4002,
+            "user": {
+              "login": "winch-reviewer[bot]"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "CHANGES_REQUESTED",
+            "commit_id": "8e4b1d7a2c6f3095b8d0e1f2a3b4c5d6e7f80912",
+            "submitted_at": "2026-12-01T11:05:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4002",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          },
+          {
+            "id": 4003,
+            "user": {
+              "login": "octocat"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "CHANGES_REQUESTED",
+            "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "submitted_at": "2026-12-01T11:06:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4003",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 4001,
+            "user": {
+              "login": "winch-reviewer[bot]"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "APPROVED",
+            "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "submitted_at": "2026-12-01T11:00:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4001",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          },
+          {
+            "id": 4002,
+            "user": {
+              "login": "winch-reviewer[bot]"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "CHANGES_REQUESTED",
+            "commit_id": "8e4b1d7a2c6f3095b8d0e1f2a3b4c5d6e7f80912",
+            "submitted_at": "2026-12-01T11:05:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4002",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          },
+          {
+            "id": 4003,
+            "user": {
+              "login": "octocat"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "CHANGES_REQUESTED",
+            "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "submitted_at": "2026-12-01T11:06:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4003",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          }
+        ]
+      }
+    }
+  ],
+  "verdict-latest": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/repos/acme/widgets/pulls/7/reviews",
+        "body": {
+          "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "event": "REQUEST_CHANGES",
+          "body": "$REVIEW_BODY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 4001,
+          "user": {
+            "login": "winch-reviewer[bot]"
+          },
+          "body": "$REVIEW_BODY",
+          "state": "CHANGES_REQUESTED",
+          "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "submitted_at": "2026-12-01T11:00:00Z",
+          "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4001",
+          "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/repos/acme/widgets/pulls/7/reviews",
+        "body": {
+          "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "event": "APPROVE",
+          "body": "$REVIEW_BODY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 4002,
+          "user": {
+            "login": "winch-reviewer[bot]"
+          },
+          "body": "$REVIEW_BODY",
+          "state": "APPROVED",
+          "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "submitted_at": "2026-12-01T11:05:00Z",
+          "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4002",
+          "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 4001,
+            "user": {
+              "login": "winch-reviewer[bot]"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "CHANGES_REQUESTED",
+            "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "submitted_at": "2026-12-01T11:00:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4001",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          },
+          {
+            "id": 4002,
+            "user": {
+              "login": "winch-reviewer[bot]"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "APPROVED",
+            "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "submitted_at": "2026-12-01T11:05:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4002",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 4001,
+            "user": {
+              "login": "winch-reviewer[bot]"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "CHANGES_REQUESTED",
+            "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "submitted_at": "2026-12-01T11:00:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4001",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          },
+          {
+            "id": 4002,
+            "user": {
+              "login": "winch-reviewer[bot]"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "APPROVED",
+            "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "submitted_at": "2026-12-01T11:05:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4002",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          }
+        ]
+      }
+    }
+  ],
+  "verdict-dismissed": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/repos/acme/widgets/pulls/7/reviews",
+        "body": {
+          "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "event": "APPROVE",
+          "body": "$REVIEW_BODY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 4001,
+          "user": {
+            "login": "winch-reviewer[bot]"
+          },
+          "body": "$REVIEW_BODY",
+          "state": "APPROVED",
+          "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "submitted_at": "2026-12-01T11:00:00Z",
+          "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4001",
+          "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/repos/acme/widgets/pulls/7/reviews",
+        "body": {
+          "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "event": "APPROVE",
+          "body": "$REVIEW_BODY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 4002,
+          "user": {
+            "login": "winch-reviewer[bot]"
+          },
+          "body": "$REVIEW_BODY",
+          "state": "APPROVED",
+          "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "submitted_at": "2026-12-01T11:05:00Z",
+          "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4002",
+          "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 4001,
+            "user": {
+              "login": "winch-reviewer[bot]"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "APPROVED",
+            "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "submitted_at": "2026-12-01T11:00:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4001",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          },
+          {
+            "id": 4002,
+            "user": {
+              "login": "winch-reviewer[bot]"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "DISMISSED",
+            "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "submitted_at": "2026-12-01T11:05:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4002",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          }
+        ]
+      }
+    }
+  ],
+  "verdict-identity-case": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/repos/acme/widgets/pulls/7/reviews",
+        "body": {
+          "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "event": "APPROVE",
+          "body": "$REVIEW_BODY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 4001,
+          "user": {
+            "login": "winch-reviewer[bot]"
+          },
+          "body": "$REVIEW_BODY",
+          "state": "APPROVED",
+          "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "submitted_at": "2026-12-01T11:00:00Z",
+          "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4001",
+          "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 4001,
+            "user": {
+              "login": "winch-reviewer[bot]"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "APPROVED",
+            "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "submitted_at": "2026-12-01T11:00:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4001",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          }
+        ]
+      }
+    }
+  ],
+  "inputs-first": [],
+  "auto-merge": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/graphql",
+        "body": {
+          "query": "$AUTO_MERGE_MUTATION",
+          "variables": {
+            "pullRequestId": "PR_kwDOAcme7",
+            "expectedHeadOid": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "enablePullRequestAutoMerge": {
+              "pullRequest": {
+                "number": 7,
+                "autoMergeRequest": {
+                  "mergeMethod": "SQUASH"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "auto-merge-moved": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "8e4b1d7a2c6f3095b8d0e1f2a3b4c5d6e7f80912",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "auto-merge-closed": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/9"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 9,
+          "node_id": "PR_kwDOAcme9",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/9",
+          "html_url": "https://github.com/acme/widgets/pull/9",
+          "state": "closed",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/4-closed",
+            "sha": "2b4d6f8a0c2e4096b8d0f2a4c6e8a0c2e4b6d8f0",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "bypass-no": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/graphql",
+        "body": {
+          "query": "$BYPASS_QUERY",
+          "variables": {
+            "owner": "acme",
+            "name": "widgets",
+            "number": 7
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "repository": {
+              "pullRequest": {
+                "number": 7,
+                "viewerCanMergeAsAdmin": false
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "bypass-yes": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/graphql",
+        "body": {
+          "query": "$BYPASS_QUERY",
+          "variables": {
+            "owner": "acme",
+            "name": "widgets",
+            "number": 7
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "repository": {
+              "pullRequest": {
+                "number": 7,
+                "viewerCanMergeAsAdmin": true
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "bypass-unknown": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/graphql",
+        "body": {
+          "query": "$BYPASS_QUERY",
+          "variables": {
+            "owner": "acme",
+            "name": "widgets",
+            "number": 7
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "repository": {
+              "pullRequest": {
+                "number": 7
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "merge": [
+    {
+      "request": {
+        "method": "PUT",
+        "path": "/repos/acme/widgets/pulls/7/merge",
+        "body": {
+          "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "merge_method": "squash",
+          "commit_title": "Run one step (#7)",
+          "commit_message": "Item 6, merged by winch after the approve. See the pull request."
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "sha": "7c9e1b3d5f7a90c2e4b6d8f0a2c4e6b8d0f2a4c6",
+          "merged": true,
+          "message": "Pull Request successfully merged"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "closed",
+          "merged": true,
+          "merge_commit_sha": "7c9e1b3d5f7a90c2e4b6d8f0a2c4e6b8d0f2a4c6",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "merge-moved": [
+    {
+      "request": {
+        "method": "PUT",
+        "path": "/repos/acme/widgets/pulls/7/merge",
+        "body": {
+          "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "merge_method": "squash",
+          "commit_title": "Run one step (#7)",
+          "commit_message": "Item 6, merged by winch after the approve. See the pull request."
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "message": "Head branch was modified. Review and try the merge again."
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "8e4b1d7a2c6f3095b8d0e1f2a3b4c5d6e7f80912",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "merge-refused": [
+    {
+      "request": {
+        "method": "PUT",
+        "path": "/repos/acme/widgets/pulls/7/merge",
+        "body": {
+          "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "merge_method": "squash",
+          "commit_title": "Run one step (#7)",
+          "commit_message": "Item 6, merged by winch after the approve. See the pull request."
+        }
+      },
+      "response": {
+        "status": 405,
+        "body": {
+          "message": "At least 1 approving review is required"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "merge-closed": [
+    {
+      "request": {
+        "method": "PUT",
+        "path": "/repos/acme/widgets/pulls/9/merge",
+        "body": {
+          "sha": "2b4d6f8a0c2e4096b8d0f2a4c6e8a0c2e4b6d8f0",
+          "merge_method": "squash",
+          "commit_title": "Run one step (#7)",
+          "commit_message": "Item 6, merged by winch after the approve. See the pull request."
+        }
+      },
+      "response": {
+        "status": 405,
+        "body": {
+          "message": "Pull Request is not mergeable"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/9"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 9,
+          "node_id": "PR_kwDOAcme9",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/9",
+          "html_url": "https://github.com/acme/widgets/pull/9",
+          "state": "closed",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/4-closed",
+            "sha": "2b4d6f8a0c2e4096b8d0f2a4c6e8a0c2e4b6d8f0",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "merge-missing": [
+    {
+      "request": {
+        "method": "PUT",
+        "path": "/repos/acme/widgets/pulls/404/merge",
+        "body": {
+          "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "merge_method": "squash",
+          "commit_title": "Run one step (#7)",
+          "commit_message": "Item 6, merged by winch after the approve. See the pull request."
+        }
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "message": "Not Found"
+        }
+      }
+    }
+  ],
+  "comments-since": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/repos/acme/widgets/issues/7/comments",
+        "body": {
+          "body": "$COMMENT"
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "id": 3005,
+          "issue_url": "https://api.github.com/repos/acme/widgets/issues/7",
+          "user": {
+            "login": "winch-reviewer[bot]"
+          },
+          "created_at": "2026-12-01T10:03:00Z",
+          "updated_at": "2026-12-01T10:03:00Z",
+          "body": "$COMMENT"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/7/comments?since=2026-12-01T10%3A00%3A59Z&per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 3002,
+            "issue_url": "https://api.github.com/repos/acme/widgets/issues/7",
+            "user": {
+              "login": "carol"
+            },
+            "created_at": "2026-12-01T10:00:59Z",
+            "updated_at": "2026-12-01T10:00:59Z",
+            "body": "One second too early."
+          },
+          {
+            "id": 3003,
+            "issue_url": "https://api.github.com/repos/acme/widgets/issues/7",
+            "user": {
+              "login": "bob"
+            },
+            "created_at": "2026-12-01T10:01:00Z",
+            "updated_at": "2026-12-01T10:01:00Z",
+            "body": "/winch fix F2 add a test"
+          },
+          {
+            "id": 3004,
+            "issue_url": "https://api.github.com/repos/acme/widgets/issues/7",
+            "user": null,
+            "created_at": "2026-12-01T10:02:00Z",
+            "updated_at": "2026-12-01T10:02:00Z",
+            "body": "From an account that is gone."
+          },
+          {
+            "id": 3005,
+            "issue_url": "https://api.github.com/repos/acme/widgets/issues/7",
+            "user": {
+              "login": "winch-reviewer[bot]"
+            },
+            "created_at": "2026-12-01T10:03:00Z",
+            "updated_at": "2026-12-01T10:03:00Z",
+            "body": "$COMMENT"
+          }
+        ]
+      }
+    }
+  ],
+  "comments-since-fraction": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/7/comments?since=2026-12-01T10%3A00%3A59Z&per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 3001,
+            "issue_url": "https://api.github.com/repos/acme/widgets/issues/7",
+            "user": {
+              "login": "alice"
+            },
+            "created_at": "2026-12-01T10:00:59Z",
+            "updated_at": "2026-12-01T10:00:59Z",
+            "body": "A second too early."
+          },
+          {
+            "id": 3002,
+            "issue_url": "https://api.github.com/repos/acme/widgets/issues/7",
+            "user": {
+              "login": "bob"
+            },
+            "created_at": "2026-12-01T10:01:00Z",
+            "updated_at": "2026-12-01T10:01:00Z",
+            "body": "/winch fix F1"
+          }
+        ]
+      }
+    }
+  ],
+  "checks": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/graphql",
+        "body": {
+          "query": "$REQUIRED_CHECKS_QUERY",
+          "variables": {
+            "owner": "acme",
+            "repo": "widgets",
+            "commit": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "number": 7,
+            "after": null
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "repository": {
+              "object": {
+                "__typename": "Commit",
+                "statusCheckRollup": {
+                  "contexts": {
+                    "pageInfo": {
+                      "hasNextPage": true,
+                      "endCursor": "Y3Vyc29yOjQ="
+                    },
+                    "nodes": [
+                      {
+                        "__typename": "CheckRun",
+                        "name": "check",
+                        "status": "COMPLETED",
+                        "conclusion": "FAILURE",
+                        "detailsUrl": "https://ci.example/runs/check",
+                        "permalink": "https://github.com/acme/widgets/runs/check",
+                        "startedAt": "2026-12-01T10:00:00Z",
+                        "isRequired": true
+                      },
+                      {
+                        "__typename": "CheckRun",
+                        "name": "lint",
+                        "status": "COMPLETED",
+                        "conclusion": "FAILURE",
+                        "detailsUrl": "https://ci.example/runs/lint",
+                        "permalink": "https://github.com/acme/widgets/runs/lint",
+                        "startedAt": "2026-12-01T10:00:05Z",
+                        "isRequired": true
+                      },
+                      {
+                        "__typename": "StatusContext",
+                        "context": "e2e",
+                        "state": "PENDING",
+                        "targetUrl": "https://ci.example/runs/e2e",
+                        "createdAt": "2026-12-01T10:00:10Z",
+                        "isRequired": true
+                      },
+                      {
+                        "__typename": "CheckRun",
+                        "name": "coverage",
+                        "status": "COMPLETED",
+                        "conclusion": "FAILURE",
+                        "detailsUrl": "https://ci.example/runs/coverage",
+                        "permalink": "https://github.com/acme/widgets/runs/coverage",
+                        "startedAt": "2026-12-01T10:00:15Z",
+                        "isRequired": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/graphql",
+        "body": {
+          "query": "$REQUIRED_CHECKS_QUERY",
+          "variables": {
+            "owner": "acme",
+            "repo": "widgets",
+            "commit": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "number": 7,
+            "after": "Y3Vyc29yOjQ="
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "repository": {
+              "object": {
+                "__typename": "Commit",
+                "statusCheckRollup": {
+                  "contexts": {
+                    "pageInfo": {
+                      "hasNextPage": false,
+                      "endCursor": "Y3Vyc29yOjU="
+                    },
+                    "nodes": [
+                      {
+                        "__typename": "CheckRun",
+                        "name": "check",
+                        "status": "COMPLETED",
+                        "conclusion": "SUCCESS",
+                        "detailsUrl": "https://ci.example/runs/check",
+                        "permalink": "https://github.com/acme/widgets/runs/check",
+                        "startedAt": "2026-12-01T10:30:00Z",
+                        "isRequired": true
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "required-names": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/graphql",
+        "body": {
+          "query": "$REQUIRED_NAMES_QUERY",
+          "variables": {
+            "owner": "acme",
+            "repo": "widgets",
+            "ref": "refs/heads/winch/6-run-one-step"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "repository": {
+              "ref": {
+                "refUpdateRule": {
+                  "requiredStatusCheckContexts": ["lint", "check"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/rules/branches/winch%2F6-run-one-step?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "type": "pull_request",
+            "parameters": {}
+          },
+          {
+            "type": "required_status_checks",
+            "parameters": {
+              "required_status_checks": [
+                { "context": "e2e" },
+                { "context": "check", "integration_id": 15368 }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "required-names-none": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/graphql",
+        "body": {
+          "query": "$REQUIRED_NAMES_QUERY",
+          "variables": {
+            "owner": "acme",
+            "repo": "widgets",
+            "ref": "refs/heads/winch/6-run-one-step"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "repository": {
+              "ref": {
+                "refUpdateRule": null
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/rules/branches/winch%2F6-run-one-step?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": []
+      }
+    }
+  ],
+  "checks-none": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/graphql",
+        "body": {
+          "query": "$REQUIRED_CHECKS_QUERY",
+          "variables": {
+            "owner": "acme",
+            "repo": "widgets",
+            "commit": "8e4b1d7a2c6f3095b8d0e1f2a3b4c5d6e7f80912",
+            "number": 7,
+            "after": null
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "repository": {
+              "object": {
+                "__typename": "Commit",
+                "statusCheckRollup": null
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "dismiss-verdict": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/repos/acme/widgets/pulls/7/reviews",
+        "body": {
+          "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "event": "APPROVE",
+          "body": "$REVIEW_BODY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 4001,
+          "user": {
+            "login": "winch-reviewer[bot]"
+          },
+          "body": "$REVIEW_BODY",
+          "state": "APPROVED",
+          "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "submitted_at": "2026-12-01T11:00:00Z",
+          "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4001",
+          "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 4001,
+            "user": {
+              "login": "winch-reviewer[bot]"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "APPROVED",
+            "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "submitted_at": "2026-12-01T11:00:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4001",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "PUT",
+        "path": "/repos/acme/widgets/pulls/7/reviews/4001/dismissals",
+        "body": {
+          "message": "The head moved while this approval was published.",
+          "event": "DISMISS"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 4001,
+          "user": {
+            "login": "winch-reviewer[bot]"
+          },
+          "body": "$REVIEW_BODY",
+          "state": "DISMISSED",
+          "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+          "submitted_at": "2026-12-01T11:00:00Z",
+          "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4001",
+          "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 4001,
+            "user": {
+              "login": "winch-reviewer[bot]"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "DISMISSED",
+            "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "submitted_at": "2026-12-01T11:00:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4001",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 4001,
+            "user": {
+              "login": "winch-reviewer[bot]"
+            },
+            "body": "$REVIEW_BODY",
+            "state": "DISMISSED",
+            "commit_id": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "submitted_at": "2026-12-01T11:00:00Z",
+            "html_url": "https://github.com/acme/widgets/pull/7#pullrequestreview-4001",
+            "pull_request_url": "https://api.github.com/repos/acme/widgets/pulls/7"
+          }
+        ]
+      }
+    }
+  ],
+  "check-log": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/graphql",
+        "body": {
+          "query": "$REQUIRED_CHECKS_QUERY",
+          "variables": {
+            "owner": "acme",
+            "repo": "widgets",
+            "commit": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "number": 7,
+            "after": null
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "repository": {
+              "object": {
+                "__typename": "Commit",
+                "statusCheckRollup": {
+                  "contexts": {
+                    "pageInfo": {
+                      "hasNextPage": false,
+                      "endCursor": "Y3Vyc29yOjI="
+                    },
+                    "nodes": [
+                      {
+                        "__typename": "CheckRun",
+                        "name": "check",
+                        "status": "COMPLETED",
+                        "conclusion": "FAILURE",
+                        "detailsUrl": "https://ci.example/runs/check",
+                        "permalink": "https://github.com/acme/widgets/runs/7001",
+                        "startedAt": "2026-12-01T10:00:00Z",
+                        "databaseId": 7001,
+                        "checkSuite": {
+                          "workflowRun": {
+                            "databaseId": 5001
+                          }
+                        },
+                        "isRequired": true
+                      },
+                      {
+                        "__typename": "StatusContext",
+                        "context": "e2e",
+                        "state": "FAILURE",
+                        "targetUrl": "https://ci.example/runs/e2e",
+                        "createdAt": "2026-12-01T10:00:10Z",
+                        "isRequired": true
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/actions/runs/5001/jobs?filter=latest&per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "total_count": 2,
+          "jobs": [
+            {
+              "id": 6000,
+              "run_id": 5001,
+              "name": "lint",
+              "check_run_url": "https://api.github.com/repos/acme/widgets/check-runs/7000"
+            },
+            {
+              "id": 6001,
+              "run_id": 5001,
+              "name": "check",
+              "check_run_url": "https://api.github.com/repos/acme/widgets/check-runs/7001"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/actions/jobs/6001/logs"
+      },
+      "response": {
+        "status": 302,
+        "headers": {
+          "location": "https://results.actions.example/logs/job-6001.txt?sig=short-lived"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "https://results.actions.example/logs/job-6001.txt?sig=short-lived"
+      },
+      "response": {
+        "status": 200,
+        "text": "npm run check\n✗ greets: expected 2, got 3\n"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/graphql",
+        "body": {
+          "query": "$REQUIRED_CHECKS_QUERY",
+          "variables": {
+            "owner": "acme",
+            "repo": "widgets",
+            "commit": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "number": 7,
+            "after": null
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "repository": {
+              "object": {
+                "__typename": "Commit",
+                "statusCheckRollup": {
+                  "contexts": {
+                    "pageInfo": {
+                      "hasNextPage": false,
+                      "endCursor": "Y3Vyc29yOjI="
+                    },
+                    "nodes": [
+                      {
+                        "__typename": "CheckRun",
+                        "name": "check",
+                        "status": "COMPLETED",
+                        "conclusion": "FAILURE",
+                        "detailsUrl": "https://ci.example/runs/check",
+                        "permalink": "https://github.com/acme/widgets/runs/7001",
+                        "startedAt": "2026-12-01T10:00:00Z",
+                        "databaseId": 7001,
+                        "checkSuite": {
+                          "workflowRun": {
+                            "databaseId": 5001
+                          }
+                        },
+                        "isRequired": true
+                      },
+                      {
+                        "__typename": "StatusContext",
+                        "context": "e2e",
+                        "state": "FAILURE",
+                        "targetUrl": "https://ci.example/runs/e2e",
+                        "createdAt": "2026-12-01T10:00:10Z",
+                        "isRequired": true
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/actions/runs/5001/jobs?filter=latest&per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "total_count": 2,
+          "jobs": [
+            {
+              "id": 6000,
+              "run_id": 5001,
+              "name": "lint",
+              "check_run_url": "https://api.github.com/repos/acme/widgets/check-runs/7000"
+            },
+            {
+              "id": 6001,
+              "run_id": 5001,
+              "name": "check",
+              "check_run_url": "https://api.github.com/repos/acme/widgets/check-runs/7001"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/actions/jobs/6001/logs"
+      },
+      "response": {
+        "status": 302,
+        "headers": {
+          "location": "https://results.actions.example/logs/job-6001.txt?sig=short-lived"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "https://results.actions.example/logs/job-6001.txt?sig=short-lived"
+      },
+      "response": {
+        "status": 200,
+        "text": "npm run check\n✗ greets: expected 2, got 3\n"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/graphql",
+        "body": {
+          "query": "$REQUIRED_CHECKS_QUERY",
+          "variables": {
+            "owner": "acme",
+            "repo": "widgets",
+            "commit": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "number": 7,
+            "after": null
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "repository": {
+              "object": {
+                "__typename": "Commit",
+                "statusCheckRollup": {
+                  "contexts": {
+                    "pageInfo": {
+                      "hasNextPage": false,
+                      "endCursor": "Y3Vyc29yOjI="
+                    },
+                    "nodes": [
+                      {
+                        "__typename": "CheckRun",
+                        "name": "check",
+                        "status": "COMPLETED",
+                        "conclusion": "FAILURE",
+                        "detailsUrl": "https://ci.example/runs/check",
+                        "permalink": "https://github.com/acme/widgets/runs/7001",
+                        "startedAt": "2026-12-01T10:00:00Z",
+                        "databaseId": 7001,
+                        "checkSuite": {
+                          "workflowRun": {
+                            "databaseId": 5001
+                          }
+                        },
+                        "isRequired": true
+                      },
+                      {
+                        "__typename": "StatusContext",
+                        "context": "e2e",
+                        "state": "FAILURE",
+                        "targetUrl": "https://ci.example/runs/e2e",
+                        "createdAt": "2026-12-01T10:00:10Z",
+                        "isRequired": true
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "node_id": "PR_kwDOAcme7",
+          "url": "https://api.github.com/repos/acme/widgets/pulls/7",
+          "html_url": "https://github.com/acme/widgets/pull/7",
+          "state": "open",
+          "merged": false,
+          "merge_commit_sha": "4e6a8c0e2b4d6018f0a2c4e6a8c0e2b4d6f8a0c2",
+          "head": {
+            "ref": "winch/6-run-one-step",
+            "sha": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          },
+          "base": {
+            "ref": "main",
+            "repo": {
+              "full_name": "acme/widgets"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/graphql",
+        "body": {
+          "query": "$REQUIRED_CHECKS_QUERY",
+          "variables": {
+            "owner": "acme",
+            "repo": "widgets",
+            "commit": "3f2a9c1e7b5d4086a1c2e3f405162738495a6b7c",
+            "number": 7,
+            "after": null
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "repository": {
+              "object": {
+                "__typename": "Commit",
+                "statusCheckRollup": {
+                  "contexts": {
+                    "pageInfo": {
+                      "hasNextPage": false,
+                      "endCursor": "Y3Vyc29yOjI="
+                    },
+                    "nodes": [
+                      {
+                        "__typename": "CheckRun",
+                        "name": "check",
+                        "status": "COMPLETED",
+                        "conclusion": "FAILURE",
+                        "detailsUrl": "https://ci.example/runs/check",
+                        "permalink": "https://github.com/acme/widgets/runs/7001",
+                        "startedAt": "2026-12-01T10:00:00Z",
+                        "databaseId": 7001,
+                        "checkSuite": {
+                          "workflowRun": {
+                            "databaseId": 5001
+                          }
+                        },
+                        "isRequired": true
+                      },
+                      {
+                        "__typename": "StatusContext",
+                        "context": "e2e",
+                        "state": "FAILURE",
+                        "targetUrl": "https://ci.example/runs/e2e",
+                        "createdAt": "2026-12-01T10:00:10Z",
+                        "isRequired": true
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

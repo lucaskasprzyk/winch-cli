@@ -1,0 +1,84 @@
+### Run state
+
+- **Step:** phase 2 of 3
+- **Check:** \`if (a \< b) return;\`
+- **Note:** two<br>lines \<\!-- not hidden --\>
+- **<span>@</span>reviewer:** <span>@</span>octocat, a\_b<span>@</span>example.com
+- **&#160;Step:** no-break space first
+- **&#12288;Step:** ideographic space first
+- **&#12;Step:** form feed first
+
+#### Evidence
+
+- \[winch-state\]\: \# "hidden"
+- function f() {<br>  return 1;<br>}
+- a \< b and a literal \&lt; and \&amp;
+- \- not a list item
+- \+ not a list item
+- 1\. not an ordered list
+- 2\) not an ordered list
+- &#32;   not a code block
+- &#9;not a code block
+- \---
+- \===
+- \> not a quote
+- \# not a heading
+- \| not \| a table \|
+- \`\`\`not a fence
+- \~\~not struck\~\~
+- \*not emphasis\* and \_not emphasis\_
+- \!\[not an image\](https\://example.com/x.png)
+- \<https\://example.com\> and \<b\>not bold\</b\> and \<\!-- not hidden --\>
+- \[^1\] and \[x\]\[y\] and \[z\](https\://example.com)
+- https\://example.com/a\_b\#c\&d and WWW\.example.com/x\_y and a\_b<span>@</span>example.com
+- <span>$</span>not math<span>$</span>
+- ends in a backslash \\
+- two<br><br>paragraphs<br>with CR LF<br>and CR
+- <span>@</span>octocat at the start
+- see <span>@</span>param name, the <span>@</span>Override method and <span>@</span>acme/reviewers
+- mail a\_b<span>@</span>example.com or \\<span>@</span>escaped
+- &#160;no-break space first
+- &#12288;ideographic space first
+- &#12;form feed first
+
+#### Open questions
+
+<details>
+<summary>Raw &lt;b&gt;output&lt;/b&gt; &amp; &quot;more&quot; by <span>@</span>octocat<br>second line</summary>
+
+- inside
+
+</details>
+
+#### Who
+
+| <span>@</span>owner | Cell |
+| --- | --- |
+| <span>@</span>octocat | a \| b and a\_b<span>@</span>example.com |
+---
+### Plan\: Plan changed
+
+- **Phases:** 3
+---
+### Run stopped\: Budget reached
+
+#### Next
+
+- raise limits.budget-usd
+---
+### Metrics for \#9
+
+- **Attempts:** 1
+- **Time:** 30s
+- **Cost:** unknown
+- **Tokens:** 0 in, 0 out, 0 cache read, 0 cache write, some counts unknown
+- **Rounds:** unknown
+
+<details>
+<summary>1 attempt</summary>
+
+| Attempt | Step | Phase | Round | Profile | Model | Effort | Place | Started (UTC) | Time | Tokens in / out / cache read / cache write | Cost | Outcome |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| h1 | plan | — | — | default | claude-opus-5-5 | — | local | 2026-12-01 09\:00 | 30s | unknown | unknown | failed\: exit 1 \| \`rm -rf \<dir\>\`<br>second line |
+
+</details>

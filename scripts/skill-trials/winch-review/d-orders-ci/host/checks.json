@@ -1,0 +1,12 @@
+[
+  {
+    "name": "check",
+    "conclusion": "success",
+    "link": "https://github.com/acme/orders/actions/runs/7101/job/8101"
+  },
+  {
+    "name": "lint",
+    "conclusion": "success",
+    "link": "https://github.com/acme/orders/actions/runs/7101/job/8100"
+  }
+]

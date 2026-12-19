@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Bootstrap: stands the environment up in one non-interactive command and ends in verify.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+install_deps() {
+  sh -c 'npm ci' </dev/null
+}
+
+run_verify() {
+  sh -c 'npm run check' </dev/null
+}
+
+install_deps
+run_verify

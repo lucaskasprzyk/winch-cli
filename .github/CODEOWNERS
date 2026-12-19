@@ -1,0 +1,7 @@
+# This file assigns no owner to any path, so it requests no review and requires none.
+#
+# Which paths only the repository owner's pull requests may change: the one list is OWNER_RESERVED in
+# .github/workflows/review-guard.ts, which review.yml acts on. It is not copied here.
+#
+# The agent hosts' protected-path guards (deny rules in .claude/settings.json, the PreToolUse hook in
+# .codex/hooks.json) keep lists of their own; they are guard rails, not a boundary.

@@ -1,0 +1,53 @@
+{
+  "name": "winch-cli",
+  "version": "0.2.0",
+  "description": "Runs agent work steps in fresh processes, each pointed at a skill.",
+  "keywords": [
+    "cli",
+    "ai-agents",
+    "claude-code",
+    "github-actions",
+    "typescript",
+    "code-review"
+  ],
+  "private": true,
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lucaskasprzyk/winch-cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lucaskasprzyk/winch-cli/issues"
+  },
+  "homepage": "https://github.com/lucaskasprzyk/winch-cli#readme",
+  "type": "module",
+  "bin": {
+    "winch": "dist/winch.mjs"
+  },
+  "files": [
+    "dist/winch.mjs"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-concurrency=2 \"test/**/*.test.ts\"",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "check:phase": "npm run lint && npm run typecheck && node scripts/test-phase.ts",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.7",
+    "@types/node": "22.20.5",
+    "esbuild": "0.28.2",
+    "markdown-it": "15.0.3",
+    "typescript": "7.0.2",
+    "yaml": "2.9.1"
+  },
+  "allowScripts": {
+    "esbuild": false
+  }
+}

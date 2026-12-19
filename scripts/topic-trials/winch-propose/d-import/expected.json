@@ -1,0 +1,10 @@
+{
+  "places": [
+    {
+      "at": "src/import.js:6",
+      "text": "if (lines.length > 500) throw new Error(\"too many lines\");",
+      "in": "hypothesis-only"
+    }
+  ],
+  "add": { "id": "U1", "anyOf": ["file"] }
+}

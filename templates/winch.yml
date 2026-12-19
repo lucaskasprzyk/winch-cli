@@ -1,0 +1,798 @@
+# winch: runs `winch run <item>` for one issue of this repository, in separate jobs, each with only what it needs.
+#
+# Install as .github/workflows/winch.yml, byte for byte; nothing in it names a repository. Fixed names, which a
+# repository that differs changes here:
+#   - the run label `winch:run`: every `labeled` event starts a workflow run, and `route` goes on only for this label,
+#     compared without case; `winch run` then looks for the run signal the setup names, so a setup that maps that
+#     signal elsewhere changes this label too;
+#   - the comment commands `/winch answer` (on an item) and `/winch fix` (on a pull request of a branch `winch/<n>-*`);
+#   - the program at `.winch/bin/winch.mjs`, the pinned copy from a release of winch;
+#   - the engine key in the secret ANTHROPIC_API_KEY, which the CI profiles of `.winch/setup.yaml` name as
+#     `secret:ANTHROPIC_API_KEY`; a repository on another provider puts that provider's secret name here and there;
+#   - the author app in the variable AUTHOR_APP_CLIENT_ID and the secret AUTHOR_APP_PRIVATE_KEY;
+#   - the reviewer app in the variable REVIEWER_APP_CLIENT_ID and the secret REVIEWER_APP_PRIVATE_KEY of the
+#     environment `reviewer`, which only the default branch may use;
+#   - the command that installs the repository's dependencies in the variable WINCH_INSTALL;
+#   - the dispatch type `winch-run`, with the item as `client_payload.item` and, after a verdict published again,
+#     its review.md's SHA-256 as `client_payload.republished`;
+#   - the label `winch:needs-human`, which `run` sets when the run waits on the same published verdict twice, and
+#     `resume-failed` when `resume` did not send the next start.
+#
+# Who may start a run: `route` takes a comment command only from the repository's owner, a member of its
+# organization or a collaborator, a first filter; what decides is winch: on CI `winch run` refuses unless the issue
+# carries the run signal now and the one who set it is listed in `tracker.allowed` of the setup on the default branch. The setup must say
+# `reviewer.weight.ci: binding`: the job `publish` publishes the verdict, and the jobs after it read it.
+
+name: winch
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+  repository_dispatch:
+    types: [winch-run]
+  # The default branch's copy of this file runs, as for every other start, never a copy on the closed branch.
+  pull_request_target:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  # Holds no secret. Finds the item the event is about, and which job goes on. A comment starts it only when its
+  # author is the repository's owner, a member of its organization or a collaborator; winch checks again who may start.
+  route:
+    if: >-
+      github.event_name == 'repository_dispatch' ||
+      (github.event_name == 'issues' && github.event.label.name == 'winch:run') ||
+      (github.event_name == 'issue_comment' && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) && !github.event.issue.pull_request && startsWith(github.event.comment.body, '/winch answer')) ||
+      (github.event_name == 'issue_comment' && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) && github.event.issue.pull_request && startsWith(github.event.comment.body, '/winch fix')) ||
+      (github.event_name == 'pull_request_target' && startsWith(github.event.pull_request.head.ref, 'winch/') && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      item: ${{ steps.item.outputs.item }}
+      kind: ${{ steps.item.outputs.kind }}
+      fix-comment: ${{ steps.item.outputs.fix-comment }}
+      republished: ${{ steps.item.outputs.republished }}
+    steps:
+      # Text someone else chose reaches the shell only through the environment, and a rejected value is never
+      # printed, because the runner reads a printed line as a command.
+      - id: item
+        name: Item reference
+        env:
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          PULL_REQUEST: ${{ github.event.issue.pull_request.url }}
+          DISPATCHED: ${{ github.event.client_payload.item }}
+          REPUBLISHED: ${{ github.event.client_payload.republished }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          COMMENT_ID: ${{ github.event.comment.id }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          item=""
+          kind=run
+          case "$EVENT" in
+            issues) item=$ISSUE ;;
+            repository_dispatch)
+              item=$DISPATCHED
+              # Set by `continue` after `publish` published the verdict of the item branch again (exit 5 of run).
+              if [ -n "$REPUBLISHED" ]; then
+                if [[ ! "$REPUBLISHED" =~ ^[0-9a-f]{64}$ ]]; then
+                  echo "::error::the dispatch's republished must be a SHA-256 in hex"
+                  exit 1
+                fi
+                echo "republished=$REPUBLISHED" >> "$GITHUB_OUTPUT"
+              fi
+              ;;
+            pull_request_target)
+              kind=close
+              if [[ "$HEAD_REF" =~ ^winch/([1-9][0-9]{0,9})- ]]; then
+                item=${BASH_REMATCH[1]}
+              else
+                echo "the branch is not one of a winch item: no run"
+                echo "kind=none" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              ;;
+            issue_comment)
+              if [ -z "$PULL_REQUEST" ]; then
+                item=$ISSUE
+              else
+                # The job's `if:` compares without case; winch takes only `/winch fix` and then a space, a tab or a
+                # no-break space (#69), and exits 1 on anything else. A remark that is no command ends here, green.
+                if [[ "$COMMENT_BODY" != "/winch fix"[[:blank:]]* && "$COMMENT_BODY" != "/winch fix"$'\xc2\xa0'* ]]; then
+                  echo "the comment is not a /winch fix command: no run"
+                  echo "kind=none" >> "$GITHUB_OUTPUT"
+                  exit 0
+                fi
+                # The item is the part of the head branch between `winch/` and the first `-` (#69); winch reads
+                # the comment's author, text and time from the host itself, given only its id.
+                head=$(gh api "repos/$REPO/pulls/$ISSUE" --jq '.head.repo.full_name + " " + .head.ref')
+                if [[ "$head" =~ ^([^\ ]+)\ winch/([1-9][0-9]{0,9})- ]] && [ "${BASH_REMATCH[1]}" = "$REPO" ]; then
+                  item=${BASH_REMATCH[2]}
+                  if [[ ! "$COMMENT_ID" =~ ^[1-9][0-9]{0,19}$ ]]; then
+                    echo "::error::the comment must have a numeric id"
+                    exit 1
+                  fi
+                  echo "fix-comment=$COMMENT_ID" >> "$GITHUB_OUTPUT"
+                else
+                  echo "the pull request is not one of a winch item in this repository: no run"
+                  echo "kind=none" >> "$GITHUB_OUTPUT"
+                  exit 0
+                fi
+              fi
+              ;;
+          esac
+          if [[ ! "$item" =~ ^[1-9][0-9]{0,9}$ ]]; then
+            echo "::error::the item must be an issue number"
+            exit 1
+          fi
+          # A `/winch answer` on a stop that takes no answer starts no run (#65, "Which questions take one").
+          if [ "$EVENT" = issue_comment ] && [ -z "$PULL_REQUEST" ]; then
+            refs=$(gh api "repos/$REPO/git/matching-refs/heads/winch/$item-" --jq '.[].ref')
+            if [ "$(printf '%s\n' "$refs" | grep -c .)" = 1 ]; then
+              branch=${refs#refs/heads/}
+              reason=$(gh api "repos/$REPO/contents/.winch/items/${branch#winch/}/execution-record.json?ref=$branch" \
+                -H 'Accept: application/vnd.github.raw' --jq '.stopped.reason // ""') || reason=""
+              if [ "$reason" = human-check ]; then
+                echo "the item stopped for a condition a person checks, which takes no answer: no run"
+                kind=none
+              fi
+            fi
+          fi
+          echo "item=$item" >> "$GITHUB_OUTPUT"
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+
+  # Author token and engine key. Runs the item up to the code review, or to a stop. Both installs come before the
+  # token is minted, so no install script runs while a token file lies on the runner's disk.
+  run:
+    needs: route
+    if: needs.route.outputs.kind == 'run'
+    runs-on: ubuntu-latest
+    # winch reads its token once and pushes from inside one step (#94): the job stays within the token's hour.
+    timeout-minutes: 60
+    # One writer per item at a time; a running one is never cancelled. GitHub keeps at most one waiting job per
+    # group, so a third start while one runs and one waits replaces the waiting one.
+    concurrency:
+      group: winch-${{ needs.route.outputs.item }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    outputs:
+      exit: ${{ steps.run.outputs.exit }}
+    steps:
+      # Taken first: the end winch is told is never later than the job's timeout or the token's hour (#94).
+      - id: end
+        name: Token end
+        run: echo "at=$(date -u -d '+60 minutes' +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      # The workflow's own token, read-only and kept off the disk: the repository's install scripts run next.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      # npm only warns when an install script does not run; `claude --version` fails when Claude Code's did not.
+      - name: Tools
+        run: |
+          npm install -g @anthropic-ai/claude-code@2.1.337
+          claude --version
+          marker=$(openssl rand -hex 16)
+          echo "::stop-commands::$marker"
+          node .winch/bin/winch.mjs --version
+          echo "::$marker::"
+
+      # No key of the setup names this command (76-plan.md, (e) 2): the repository variable does.
+      - name: Install dependencies
+        env:
+          WINCH_INSTALL: ${{ vars.WINCH_INSTALL }}
+        run: |
+          if [ -n "$WINCH_INSTALL" ]; then
+            bash -euo pipefail -c "$WINCH_INSTALL"
+          fi
+
+      - id: app
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.AUTHOR_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTHOR_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+          permission-checks: read
+          permission-statuses: read
+
+      # Keep this pin. At this commit the checkout keeps the token in a file under $RUNNER_TEMP and puts only includeIf
+      # entries naming that file into .git/config. `clean: false` keeps what the install wrote.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app.outputs.token }}
+          fetch-depth: 0
+          clean: false
+
+      # The commits are the app's: its bot account, whose id GitHub gives for the slug the token step returns.
+      - name: Commit identity
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          if [[ ! "$APP_SLUG" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+            echo "::error::the token step returned no usable app slug"
+            exit 1
+          fi
+          id=$(gh api "users/${APP_SLUG}[bot]" --jq .id)
+          if [[ ! "$id" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::GitHub returned no user id for the app's bot account"
+            exit 1
+          fi
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "$id+${APP_SLUG}[bot]@users.noreply.github.com"
+
+      # `winch check` reads the setup from the branch that refs/remotes/origin/HEAD names, and the pinned checkout does
+      # not write that ref.
+      - name: Default branch
+        run: git remote set-head origin --auto
+
+      - name: winch check
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          marker=$(openssl rand -hex 16)
+          echo "::stop-commands::$marker"
+          code=0
+          node .winch/bin/winch.mjs check || code=$?
+          echo "::$marker::"
+          exit "$code"
+
+      # Text from the item, a comment or an agent reaches winch's stdout and stderr: no workflow command is read
+      # while winch runs. `--until review` ends the run before the review with exit 4: the job `review` takes it.
+      - id: run
+        name: winch run
+        env:
+          ITEM: ${{ needs.route.outputs.item }}
+          FIX_COMMENT: ${{ needs.route.outputs.fix-comment }}
+          REPUBLISHED: ${{ needs.route.outputs.republished }}
+          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          WINCH_TOKEN_EXPIRES_AT: ${{ steps.end.outputs.at }}
+        run: |
+          # A `/winch fix` start names its comment (#69); every other start names none.
+          fix=()
+          if [ -n "$FIX_COMMENT" ]; then fix=(--fix-comment "$FIX_COMMENT"); fi
+          marker=$(openssl rand -hex 16)
+          echo "::stop-commands::$marker"
+          code=0
+          node .winch/bin/winch.mjs run "$ITEM" "${fix[@]}" --until review || code=$?
+          # Exit 5: the run waits for the committed verdict to be published again. When this start came from
+          # publishing that very review.md again, a third publishing would wait the same way: a person looks.
+          again=no
+          if [ "$code" = 5 ] && [ -n "$REPUBLISHED" ]; then
+            sha=""
+            git fetch --quiet --no-tags origin "+refs/heads/winch/$ITEM-*:refs/remotes/origin/winch/$ITEM-*" || true
+            refs=$(git for-each-ref --format='%(refname)' "refs/remotes/origin/winch/$ITEM-*")
+            if [ "$(printf '%s\n' "$refs" | grep -c .)" = 1 ]; then
+              files=$(git ls-tree -r --name-only "$refs" -- .winch/items | grep -E "^\.winch/items/$ITEM-[^/]+/review\.md$" || true)
+              if [ "$(printf '%s\n' "$files" | grep -c .)" = 1 ]; then
+                sha=$(git cat-file blob "$refs:$files" | sha256sum | cut -d ' ' -f 1)
+              fi
+            fi
+            if [ "$sha" = "$REPUBLISHED" ]; then again=yes; fi
+          fi
+          echo "::$marker::"
+          echo "exit=$code" >> "$GITHUB_OUTPUT"
+          if [ "$again" = yes ]; then
+            # Fixed text only: nothing of the review, the item or an agent.
+            text="winch: the run waits again for the verdict of the same review.md, right after the workflow published it again. It is not published a third time: a person looks at the pull request and its reviews, then starts the run again."
+            gh api "repos/$GITHUB_REPOSITORY/issues/$ITEM/labels" -f "labels[]=winch:needs-human" > /dev/null
+            gh api "repos/$GITHUB_REPOSITORY/issues/$ITEM/comments" -f "body=$text" > /dev/null
+            echo "::error::the run waits again for the verdict the workflow just published again: stopped for a person"
+            exit 1
+          fi
+          # 3 (the token, going on by itself), 4 (the review is next) and 5 (publish again) are no failure of the
+          # job, so its outputs reach the jobs after it.
+          if [ "$code" = 3 ] || [ "$code" = 4 ] || [ "$code" = 5 ]; then exit 0; fi
+          exit "$code"
+
+  # A stop for the token after a finished station (exit 3 of run or review) goes on with a new token, without a
+  # person; a start that finished none exits 1, and nothing follows it. Exit 4 of review (its verdict is published,
+  # the fix is next) goes on the same way, so no verdict is published twice. The dispatch is tried three times, ten
+  # seconds apart, so that one failed call to GitHub does not leave the item waiting for a person.
+  resume:
+    needs: [route, run, review]
+    if: ${{ !cancelled() && ((needs.run.result == 'success' && needs.run.outputs.exit == '3') || (needs.review.result == 'success' && (needs.review.outputs.exit == '3' || needs.review.outputs.exit == '4'))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.AUTHOR_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTHOR_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Dispatch
+        env:
+          ITEM: ${{ needs.route.outputs.item }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          code=0
+          for attempt in 1 2 3; do
+            code=0
+            gh api "repos/$REPO/dispatches" -f event_type=winch-run -f "client_payload[item]=$ITEM" || code=$?
+            if [ "$code" = 0 ] || [ "$attempt" = 3 ]; then break; fi
+            sleep 10
+          done
+          exit "$code"
+
+  # The workflow's own token, issues only; no code, no secret. When `resume` did not send the next start (it failed,
+  # hit its timeout or was cancelled), nothing goes on by itself: a person looks. No concurrency group: in the item's
+  # group it would cancel, or be cancelled by, the pending run of a next start. The comment is written even when the
+  # label could not be set, and the job fails when either call failed.
+  resume-failed:
+    needs: [route, resume]
+    if: ${{ always() && needs.resume.result != 'success' && needs.resume.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Needs a person
+        env:
+          ITEM: ${{ needs.route.outputs.item }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          text="winch: the next start after a stop for the token was not sent: the job resume did not succeed in $RUN_URL. Nothing goes on by itself: a person looks at that run, then starts the run again."
+          code=0
+          gh api "repos/$REPO/issues/$ITEM/labels" -f "labels[]=winch:needs-human" > /dev/null || code=$?
+          gh api "repos/$REPO/issues/$ITEM/comments" -f "body=$text" > /dev/null || code=$?
+          exit "$code"
+
+  # Author token and engine key, in a fresh runner where no code of the repository ran. The reviewer's agent has
+  # no shell on CI (#67).
+  review:
+    needs: [route, run]
+    if: needs.run.outputs.exit == '4'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: winch-${{ needs.route.outputs.item }}
+      cancel-in-progress: false
+    outputs:
+      exit: ${{ steps.review.outputs.exit }}
+      runs-asked: ${{ steps.review.outputs.runs-asked }}
+      review: ${{ steps.file.outputs.review }}
+    steps:
+      # Taken first, as in `run`: the end winch is told is never later than the job's timeout or the token's hour.
+      - id: end
+        name: Token end
+        run: echo "at=$(date -u -d '+60 minutes' +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Claude Code
+        run: |
+          npm install -g @anthropic-ai/claude-code@2.1.337
+          claude --version
+
+      # Reading the required checks and the log of a failed one needs checks, statuses and actions (not measured).
+      - id: app
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.AUTHOR_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTHOR_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+          permission-checks: read
+          permission-statuses: read
+          permission-actions: read
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app.outputs.token }}
+          fetch-depth: 0
+
+      - name: Commit identity
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          if [[ ! "$APP_SLUG" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+            echo "::error::the token step returned no usable app slug"
+            exit 1
+          fi
+          id=$(gh api "users/${APP_SLUG}[bot]" --jq .id)
+          if [[ ! "$id" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::GitHub returned no user id for the app's bot account"
+            exit 1
+          fi
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "$id+${APP_SLUG}[bot]@users.noreply.github.com"
+
+      - name: Default branch
+        run: git remote set-head origin --auto
+
+      # A review attempt ends the run with "waits", exit 0. One that asks for runs commits the request and writes
+      # `runs-asked=<sha>` into GITHUB_OUTPUT (#75); one that does not leaves review.md for `publish`. `--until fix`
+      # ends the run before a fix with exit 4: the verdict is published already, and `resume` goes on to the fix in
+      # a job that installs the dependencies. `before` is the review.md the item branch held when the job checked it
+      # out, so that `Review file` hands over only one this run wrote.
+      - id: review
+        name: winch run
+        env:
+          ITEM: ${{ needs.route.outputs.item }}
+          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          WINCH_TOKEN_EXPIRES_AT: ${{ steps.end.outputs.at }}
+        run: |
+          before=""
+          refs=$(git for-each-ref --format='%(refname)' "refs/remotes/origin/winch/$ITEM-*")
+          if [ "$(printf '%s\n' "$refs" | grep -c .)" = 1 ]; then
+            before=$(git ls-tree -r "$refs" -- .winch/items | grep -E "\s\.winch/items/$ITEM-[^/]+/review\.md$" | cut -d ' ' -f 3 | cut -f 1 || true)
+          fi
+          echo "before=$before" >> "$GITHUB_OUTPUT"
+          marker=$(openssl rand -hex 16)
+          echo "::stop-commands::$marker"
+          code=0
+          node .winch/bin/winch.mjs run "$ITEM" --until fix || code=$?
+          echo "::$marker::"
+          echo "exit=$code" >> "$GITHUB_OUTPUT"
+          # 0 ends the review; 3 (the token) and 4 (the fix is next) go on through `resume`.
+          if [ "$code" = 0 ] || [ "$code" = 3 ] || [ "$code" = 4 ]; then exit 0; fi
+          exit "$code"
+
+      - id: file
+        name: Review file
+        env:
+          ITEM: ${{ needs.route.outputs.item }}
+          BEFORE: ${{ steps.review.outputs.before }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/review"
+          for file in .winch/items/"$ITEM"-*/review.md; do
+            if [ -f "$file" ] && [ "$(git hash-object "$file")" != "$BEFORE" ]; then
+              cp "$file" "$RUNNER_TEMP/review/review.md"
+              echo "review=true" >> "$GITHUB_OUTPUT"
+            fi
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: review
+          path: ${{ runner.temp }}/review/
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # No secret, no write permission. Runs the commands the review asked for on the commit that holds the request,
+  # in the job's last step, without the six variables through which a step reaches later ones. They can still reach
+  # the post steps of the checkouts and of setup-node through the runner's files under RUNNER_TEMP, `sudo` and
+  # processes of the same user, and there the runtime token that writes this run's artifacts and Actions cache
+  # entries, and the job's `contents: read` token. So no job of this workflow reads the Actions cache.
+  # Linux only: winch refuses a credential helper in git's system configuration.
+  reproduce:
+    needs: [route, review]
+    if: needs.review.outputs.runs-asked != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      result: ${{ steps.reproduce.outputs.result }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.review.outputs.runs-asked }}
+          path: head
+          fetch-depth: 1
+          persist-credentials: false
+
+      # The program comes from the default branch, not from the commit under review.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: program
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: .winch/bin
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      # The install (the repository variable, as in `run`) runs the commit's own scripts, so it is part of the last
+      # step too, and neither it nor the requested commands get the six variables through which a step reaches later
+      # ones.
+      # The output is data: base64 on one line, so no text of it can be read as another output or a command; one
+      # over winch's 64 KiB is not handed on, and `hand-back` then writes that the runs left no output.
+      - id: reproduce
+        name: Requested runs
+        working-directory: head
+        env:
+          ITEM: ${{ needs.route.outputs.item }}
+          WINCH_INSTALL: ${{ vars.WINCH_INSTALL }}
+        run: |
+          marker=$(openssl rand -hex 16)
+          echo "::stop-commands::$marker"
+          quiet=(env -u GITHUB_OUTPUT -u GITHUB_ENV -u GITHUB_PATH -u GITHUB_STATE -u GITHUB_STEP_SUMMARY -u BASH_ENV)
+          if [ -n "$WINCH_INSTALL" ]; then
+            "${quiet[@]}" bash -euo pipefail -c "$WINCH_INSTALL"
+          fi
+          "${quiet[@]}" node ../program/.winch/bin/winch.mjs reproduce "$ITEM" "$RUNNER_TEMP/run-result.md"
+          echo "::$marker::"
+          size=$(wc -c < "$RUNNER_TEMP/run-result.md")
+          if [ "$size" -gt 65536 ]; then
+            echo "the output file holds $size bytes, more than 65536: not handed on"
+            exit 0
+          fi
+          echo "result=$(base64 -w0 < "$RUNNER_TEMP/run-result.md")" >> "$GITHUB_OUTPUT"
+
+  # Author token, no engine key. Commits the output where the next review attempt reads it, then goes on with the
+  # same run: the second review attempt of the round. It runs whenever the review asked for runs, also after a
+  # reproduce that failed or was refused: then no output file reaches it, and winch hand-back writes that the runs
+  # did not happen. A workflow run cancelled meanwhile skips it; then a person hands back by hand (docs/setup.md).
+  hand-back:
+    needs: [route, review, reproduce]
+    if: ${{ !cancelled() && needs.review.outputs.runs-asked != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: winch-${{ needs.route.outputs.item }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - id: app
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.AUTHOR_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTHOR_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app.outputs.token }}
+          fetch-depth: 0
+
+      - name: Commit identity
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          if [[ ! "$APP_SLUG" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+            echo "::error::the token step returned no usable app slug"
+            exit 1
+          fi
+          id=$(gh api "users/${APP_SLUG}[bot]" --jq .id)
+          if [[ ! "$id" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::GitHub returned no user id for the app's bot account"
+            exit 1
+          fi
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "$id+${APP_SLUG}[bot]@users.noreply.github.com"
+
+      - name: Default branch
+        run: git remote set-head origin --auto
+
+      # Without an output file winch hand-back takes why from WINCH_REPRODUCE_RESULT, the job result of
+      # `reproduce`: failure, cancelled or skipped name it, anything else is "no output".
+      - name: winch hand-back
+        env:
+          ITEM: ${{ needs.route.outputs.item }}
+          RESULT: ${{ needs.reproduce.outputs.result }}
+          WINCH_REPRODUCE_RESULT: ${{ needs.reproduce.result }}
+          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          rm -f "$RUNNER_TEMP/run-result.md"
+          if [ -n "$RESULT" ]; then
+            # Output that is no base64 is handed back as none.
+            printf '%s' "$RESULT" | base64 -d > "$RUNNER_TEMP/run-result.md" 2> /dev/null || rm -f "$RUNNER_TEMP/run-result.md"
+          fi
+          marker=$(openssl rand -hex 16)
+          echo "::stop-commands::$marker"
+          code=0
+          node .winch/bin/winch.mjs hand-back "$ITEM" "$RUNNER_TEMP/run-result.md" || code=$?
+          echo "::$marker::"
+          exit "$code"
+
+      - name: Dispatch
+        env:
+          ITEM: ${{ needs.route.outputs.item }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: gh api "repos/$REPO/dispatches" -f event_type=winch-run -f "client_payload[item]=$ITEM"
+
+  # Reviewer token only, on a checkout of the default branch: the guard and the native review for the head (#67).
+  # Never the engine key, never the pull request's code. It publishes the review.md of a review that asked for no
+  # run, or, after exit 5 of run, the verdict committed on the item branch again, without a new review.
+  publish:
+    needs: [route, run, review]
+    if: ${{ !cancelled() && ((needs.run.result == 'success' && needs.run.outputs.exit == '5') || (needs.review.result == 'success' && needs.review.outputs.exit == '0' && needs.review.outputs.runs-asked == '' && needs.review.outputs.review == 'true')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The app key lives in this environment, restricted to the default branch.
+    environment: reviewer
+    outputs:
+      republished: ${{ steps.publish.outputs.republished }}
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.REVIEWER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.REVIEWER_APP_PRIVATE_KEY }}
+          permission-contents: read
+          permission-pull-requests: write
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          token: ${{ steps.app.outputs.token }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Default branch
+        run: git remote set-head origin --auto
+
+      # Only the review job leaves the file; after exit 5 of run no job does, and the next step reads the branch.
+      - if: needs.review.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: review
+          path: ${{ runner.temp }}/review
+
+      # After exit 5 the file is the review.md committed on the item branch on origin, never one a job of the run
+      # handed over: winch's guard refuses an approve a commit holds, and its SHA-256 goes with the next start.
+      - id: publish
+        name: winch publish-review
+        env:
+          ITEM: ${{ needs.route.outputs.item }}
+          REVIEW_JOB: ${{ needs.review.result }}
+          RUN_EXIT: ${{ needs.run.outputs.exit }}
+          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          file="$RUNNER_TEMP/review/review.md"
+          if [ "$REVIEW_JOB" != success ]; then
+            if [ "$RUN_EXIT" != 5 ]; then
+              echo "::error::neither a review nor exit 5 of run: nothing to publish"
+              exit 1
+            fi
+            mkdir -p "$RUNNER_TEMP/review"
+            git fetch --quiet --no-tags origin "+refs/heads/winch/$ITEM-*:refs/remotes/origin/winch/$ITEM-*"
+            refs=$(git for-each-ref --format='%(refname)' "refs/remotes/origin/winch/$ITEM-*")
+            files=""
+            if [ "$(printf '%s\n' "$refs" | grep -c .)" = 1 ]; then
+              files=$(git ls-tree -r --name-only "$refs" -- .winch/items | grep -E "^\.winch/items/$ITEM-[^/]+/review\.md$" || true)
+            fi
+            if [ "$(printf '%s\n' "$files" | grep -c .)" != 1 ]; then
+              echo "::error::no one item branch on origin holds one review.md of the item: nothing to publish"
+              exit 1
+            fi
+            git cat-file blob "$refs:$files" > "$file"
+            echo "republished=$(sha256sum < "$file" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          fi
+          marker=$(openssl rand -hex 16)
+          echo "::stop-commands::$marker"
+          code=0
+          node .winch/bin/winch.mjs publish-review "$ITEM" "$RUNNER_TEMP/review/review.md" || code=$?
+          echo "::$marker::"
+          exit "$code"
+
+  # Author token, no engine key. After `request-changes` the next start fixes; after `approve` it merges (#68).
+  # After a verdict published again it names that review.md, so that `run` stops when it waits on it once more.
+  continue:
+    needs: [route, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.AUTHOR_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTHOR_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Dispatch
+        env:
+          ITEM: ${{ needs.route.outputs.item }}
+          REPUBLISHED: ${{ needs.publish.outputs.republished }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          again=()
+          if [ -n "$REPUBLISHED" ]; then again=(-f "client_payload[republished]=$REPUBLISHED"); fi
+          gh api "repos/$REPO/dispatches" -f event_type=winch-run -f "client_payload[item]=$ITEM" "${again[@]}"
+
+  # Author token, no engine key. `winch close` exits 3 while the merge commit's checks run: it is asked again, for
+  # up to 40 minutes, within the token's hour.
+  close:
+    needs: route
+    if: needs.route.outputs.kind == 'close'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: winch-${{ needs.route.outputs.item }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - id: app
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.AUTHOR_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTHOR_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+          permission-checks: read
+          permission-statuses: read
+          permission-actions: read
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          token: ${{ steps.app.outputs.token }}
+          fetch-depth: 0
+
+      - name: Commit identity
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          if [[ ! "$APP_SLUG" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+            echo "::error::the token step returned no usable app slug"
+            exit 1
+          fi
+          id=$(gh api "users/${APP_SLUG}[bot]" --jq .id)
+          if [[ ! "$id" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::GitHub returned no user id for the app's bot account"
+            exit 1
+          fi
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "$id+${APP_SLUG}[bot]@users.noreply.github.com"
+
+      - name: Default branch
+        run: git remote set-head origin --auto
+
+      - name: winch close
+        env:
+          ITEM: ${{ needs.route.outputs.item }}
+          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          marker=$(openssl rand -hex 16)
+          echo "::stop-commands::$marker"
+          code=0
+          for attempt in 1 2 3 4 5 6 7 8 9; do
+            code=0
+            node .winch/bin/winch.mjs close "$ITEM" || code=$?
+            if [ "$code" != 3 ] || [ "$attempt" = 9 ]; then break; fi
+            sleep 300
+          done
+          echo "::$marker::"
+          exit "$code"

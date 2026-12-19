@@ -1,0 +1,503 @@
+{
+  "open-item": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/5"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 5,
+          "url": "https://api.github.com/repos/acme/widgets/issues/5",
+          "title": "Add the tracker contract",
+          "body": "",
+          "state": "open",
+          "labels": [
+            {
+              "name": "winch:run"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "deleted-account": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/5"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 5,
+          "url": "https://api.github.com/repos/acme/widgets/issues/5",
+          "title": "Add the tracker contract",
+          "body": "",
+          "state": "open",
+          "labels": [
+            {
+              "name": "winch:run"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/5/events?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "event": "labeled",
+            "actor": {
+              "login": "ghost"
+            },
+            "created_at": "2026-12-01T10:00:00Z",
+            "label": {
+              "name": "winch:run"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "events-page-two": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/5/events?per_page=100&page=2"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "event": "labeled",
+            "actor": {
+              "login": "alice"
+            },
+            "created_at": "2026-12-01T10:00:00Z",
+            "label": {
+              "name": "winch:run"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "pull-request-number": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/12"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 12,
+          "url": "https://api.github.com/repos/acme/widgets/issues/12",
+          "title": "Add the tracker contract",
+          "body": "Closes #5",
+          "state": "open",
+          "labels": [],
+          "pull_request": {
+            "url": "https://api.github.com/repos/acme/widgets/pulls/12"
+          }
+        }
+      }
+    }
+  ],
+  "link-other-repository": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/5"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 5,
+          "url": "https://api.github.com/repos/acme/widgets/issues/5",
+          "title": "Add the tracker contract",
+          "body": "",
+          "state": "open",
+          "labels": [
+            {
+              "name": "winch:run"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/docs/pulls/7"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "url": "https://api.github.com/repos/acme/docs/pulls/7",
+          "body": null,
+          "base": {
+            "ref": "main",
+            "repo": {
+              "default_branch": "main"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PATCH",
+        "path": "/repos/acme/docs/pulls/7",
+        "body": {
+          "body": "Closes acme/widgets#5"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 7,
+          "url": "https://api.github.com/repos/acme/docs/pulls/7",
+          "body": "Closes acme/widgets#5"
+        }
+      }
+    }
+  ],
+  "link-already-closing": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/5"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 5,
+          "url": "https://api.github.com/repos/acme/widgets/issues/5",
+          "title": "Add the tracker contract",
+          "body": "",
+          "state": "open",
+          "labels": [
+            {
+              "name": "winch:run"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/12"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 12,
+          "url": "https://api.github.com/repos/acme/widgets/pulls/12",
+          "body": "Fixes: acme/widgets#5 and more",
+          "base": {
+            "ref": "main",
+            "repo": {
+              "default_branch": "main"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "link-other-number": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/5"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 5,
+          "url": "https://api.github.com/repos/acme/widgets/issues/5",
+          "title": "Add the tracker contract",
+          "body": "",
+          "state": "open",
+          "labels": [
+            {
+              "name": "winch:run"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/12"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 12,
+          "url": "https://api.github.com/repos/acme/widgets/pulls/12",
+          "body": "Closes #50",
+          "base": {
+            "ref": "main",
+            "repo": {
+              "default_branch": "main"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PATCH",
+        "path": "/repos/acme/widgets/pulls/12",
+        "body": {
+          "body": "Closes #50\n\nCloses #5"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 12,
+          "url": "https://api.github.com/repos/acme/widgets/pulls/12",
+          "body": "Closes #50\n\nCloses #5"
+        }
+      }
+    }
+  ],
+  "link-other-base": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/5"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 5,
+          "url": "https://api.github.com/repos/acme/widgets/issues/5",
+          "title": "Add the tracker contract",
+          "body": "",
+          "state": "open",
+          "labels": [
+            {
+              "name": "winch:run"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/12"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 12,
+          "url": "https://api.github.com/repos/acme/widgets/pulls/12",
+          "body": "## What\n\nA fix for the release line.",
+          "base": {
+            "ref": "release-1.x",
+            "repo": {
+              "default_branch": "main"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "rate-limited": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/5"
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "message": "API rate limit exceeded"
+        }
+      }
+    }
+  ],
+  "moved-number": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/5"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 99,
+          "url": "https://api.github.com/repos/acme/widgets/issues/99",
+          "title": "Add the tracker contract",
+          "body": "",
+          "state": "open",
+          "labels": []
+        }
+      }
+    }
+  ],
+  "moved-repository": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/5"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 5,
+          "url": "https://api.github.com/repos/acme/gadgets/issues/5",
+          "title": "Add the tracker contract",
+          "body": "",
+          "state": "open",
+          "labels": []
+        }
+      }
+    }
+  ],
+  "moved-permanently": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/5"
+      },
+      "response": {
+        "status": 301,
+        "body": {
+          "message": "Moved Permanently",
+          "url": "https://api.github.com/repositories/42/issues/5",
+          "documentation_url": "https://docs.github.com/rest/guides/best-practices-for-using-the-rest-api#follow-redirects"
+        },
+        "headers": {
+          "location": "https://api.github.com/repositories/42/issues/5"
+        }
+      }
+    }
+  ],
+  "missing-item": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/404"
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "message": "Not Found"
+        }
+      }
+    }
+  ],
+  "link-other-pull": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/5"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 5,
+          "url": "https://api.github.com/repos/acme/widgets/issues/5",
+          "title": "Add the tracker contract",
+          "body": "",
+          "state": "open",
+          "labels": [
+            {
+              "name": "winch:run"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/pulls/12"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 13,
+          "url": "https://api.github.com/repos/acme/widgets/pulls/13",
+          "body": "",
+          "base": {
+            "ref": "main",
+            "repo": {
+              "default_branch": "main"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "overwrite-other-comment": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/5"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 5,
+          "url": "https://api.github.com/repos/acme/widgets/issues/5",
+          "title": "Add the tracker contract",
+          "body": "",
+          "state": "open",
+          "labels": [
+            {
+              "name": "winch:run"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/comments/3101"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 3102,
+          "issue_url": "https://api.github.com/repos/acme/widgets/issues/5"
+        }
+      }
+    }
+  ],
+  "moved-number-only": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/widgets/issues/5"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "number": 99,
+          "url": "https://api.github.com/repos/acme/widgets/issues/5",
+          "title": "Add the tracker contract",
+          "body": "",
+          "state": "open",
+          "labels": []
+        }
+      }
+    }
+  ]
+}

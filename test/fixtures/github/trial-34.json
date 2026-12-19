@@ -1,0 +1,134 @@
+{
+  "source": "Read from lucaskasprzyk/sdlc-ci-lab#34, a trial issue created 2026-12-10T13:14:06Z, labelled `question` 13:14:11Z, commented 13:14:16Z, its body edited once 13:15:25Z. `before` was read at 2026-12-10T13:15:13Z, `after` at 2026-12-10T13:15:40Z. The operator then commented once more (13:15:50Z) and closed the item (13:15:51Z); `comments` is the answer to the adapter's comments request, read at the time it names. Each answer keeps the fields the adapter reads, plus created_at and updated_at of the item, which show that updated_at moves without a body edit.",
+  "query": "query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { nameWithOwner issue(number: $number) { number lastEditedAt } } }",
+  "before": {
+    "issue": {
+      "number": 34,
+      "url": "https://api.github.com/repos/lucaskasprzyk/sdlc-ci-lab/issues/34",
+      "title": "M4b trial: label and comment, then one body edit",
+      "body": "Trial issue for recorded tracker fixtures (winch #64). Step 1: label, then a comment, no body edit.",
+      "state": "open",
+      "labels": [
+        {
+          "name": "question"
+        }
+      ],
+      "created_at": "2026-12-10T13:14:06Z",
+      "updated_at": "2026-12-10T13:14:16Z"
+    },
+    "events": [
+      {
+        "event": "labeled",
+        "actor": {
+          "login": "lucaskasprzyk"
+        },
+        "created_at": "2026-12-10T13:14:11Z",
+        "label": {
+          "name": "question"
+        }
+      }
+    ],
+    "graphql": {
+      "data": {
+        "repository": {
+          "nameWithOwner": "lucaskasprzyk/sdlc-ci-lab",
+          "issue": {
+            "number": 34,
+            "lastEditedAt": null
+          }
+        }
+      }
+    }
+  },
+  "after": {
+    "issue": {
+      "number": 34,
+      "url": "https://api.github.com/repos/lucaskasprzyk/sdlc-ci-lab/issues/34",
+      "title": "M4b trial: label and comment, then one body edit",
+      "body": "Trial issue for recorded tracker fixtures (winch #64). Step 1: label, then a comment, no body edit. Step 2: this one body edit.",
+      "state": "open",
+      "labels": [
+        {
+          "name": "question"
+        }
+      ],
+      "created_at": "2026-12-10T13:14:06Z",
+      "updated_at": "2026-12-10T13:15:25Z"
+    },
+    "events": [
+      {
+        "event": "labeled",
+        "actor": {
+          "login": "lucaskasprzyk"
+        },
+        "created_at": "2026-12-10T13:14:11Z",
+        "label": {
+          "name": "question"
+        }
+      }
+    ],
+    "graphql": {
+      "data": {
+        "repository": {
+          "nameWithOwner": "lucaskasprzyk/sdlc-ci-lab",
+          "issue": {
+            "number": 34,
+            "lastEditedAt": "2026-12-10T13:15:25Z"
+          }
+        }
+      }
+    }
+  },
+  "missing": {
+    "recordedAt": "2026-12-10T13:18:25Z",
+    "number": 9999,
+    "status": 200,
+    "graphql": {
+      "data": {
+        "repository": {
+          "nameWithOwner": "lucaskasprzyk/sdlc-ci-lab",
+          "issue": null
+        }
+      },
+      "errors": [
+        {
+          "type": "NOT_FOUND",
+          "path": ["repository", "issue"],
+          "locations": [
+            {
+              "line": 1,
+              "column": 112
+            }
+          ],
+          "message": "Could not resolve to an Issue with the number of 9999."
+        }
+      ]
+    }
+  },
+  "comments": {
+    "recordedAt": "2026-12-10T14:22:16Z",
+    "path": "/repos/lucaskasprzyk/sdlc-ci-lab/issues/34/comments?since=2026-12-10T13%3A14%3A05Z&per_page=100&page=1",
+    "answer": [
+      {
+        "id": 7587207412,
+        "issue_url": "https://api.github.com/repos/lucaskasprzyk/sdlc-ci-lab/issues/34",
+        "user": {
+          "login": "lucaskasprzyk"
+        },
+        "created_at": "2026-12-10T13:14:16Z",
+        "updated_at": "2026-12-10T13:14:16Z",
+        "body": "Trial comment after the label."
+      },
+      {
+        "id": 7587248732,
+        "issue_url": "https://api.github.com/repos/lucaskasprzyk/sdlc-ci-lab/issues/34",
+        "user": {
+          "login": "lucaskasprzyk"
+        },
+        "created_at": "2026-12-10T13:15:50Z",
+        "updated_at": "2026-12-10T13:15:50Z",
+        "body": "Trial done: recorded before and after one body edit as tracker fixtures for winch #64."
+      }
+    ]
+  }
+}

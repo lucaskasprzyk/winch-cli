@@ -1,0 +1,14 @@
+[
+  {
+    "id": "R-101",
+    "mail": "one@example.invalid",
+    "due": "2026-11-10",
+    "paid": false
+  },
+  {
+    "id": "R-102",
+    "mail": "two@example.invalid",
+    "due": "2026-11-12",
+    "paid": true
+  }
+]

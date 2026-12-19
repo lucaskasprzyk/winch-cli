@@ -1,0 +1,19 @@
+### Metrics for \#3
+
+- **Attempts:** 4, 1 interrupted
+- **Time:** 30m 45s, without 1 attempt of unknown duration
+- **Cost:** <span>$</span>0.60, partly computed from tokens, without 2 attempts of unknown cost
+- **Tokens:** 42,000 in, 6,800 out, 40,000 cache read, 0 cache write, some counts unknown
+- **Rounds:** 2
+
+<details>
+<summary>4 attempts</summary>
+
+| Attempt | Step | Phase | Round | Profile | Model | Effort | Place | Started (UTC) | Time | Tokens in / out / cache read / cache write | Cost | Outcome |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a1 | plan | — | 1 | default | claude-opus-5-5 | high | local | 2026-12-01 09\:00 | 4m 10s | 12,000 / 800 / 40,000 / 0 | <span>$</span>0.42 | completed |
+| a2 | phase | 1 | 1 | cheap | claude-sonnet-5-5 | medium | ci | 2026-12-01 09\:10 | 25m 30s | 30,000 / 6,000 / 0 / 0 | <span>$</span>0.18 (computed) | completed |
+| a3 | review | — | 1 | default | claude-opus-5-5 | high | ci | 2026-12-01 09\:40 | 1m 05s | unknown | unknown | failed\: timeout |
+| a4 | phase | 2 | 2 | cheap | claude-sonnet-5-5 | medium | local | 2026-12-01 10\:00 | unknown | unknown | unknown | interrupted |
+
+</details>
