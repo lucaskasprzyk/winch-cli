@@ -5,8 +5,8 @@
   "pullRequest": null,
   "stateComment": "7871029140",
   "counters": {
-    "attempts": 3,
-    "knownCostUsd": 0.2119381,
+    "attempts": 4,
+    "knownCostUsd": 1.2446547,
     "unknownCostAttempts": 0
   },
   "publishing": null,
@@ -24,8 +24,19 @@
     "way": "review",
     "round": 1
   },
-  "phases": [],
-  "stopped": null,
+  "phases": [
+    {
+      "phase": 1,
+      "commit": null,
+      "fixAttempts": 0,
+      "humanCheck": null
+    }
+  ],
+  "stopped": {
+    "reason": "phase-stop",
+    "step": "phase",
+    "round": null
+  },
   "attempts": [
     {
       "station": "plan",
