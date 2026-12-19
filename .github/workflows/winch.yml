@@ -15,8 +15,8 @@
 #   - the command that installs the repository's dependencies in the variable WINCH_INSTALL;
 #   - the dispatch type `winch-run`, with the item as `client_payload.item` and, after a verdict published again,
 #     its review.md's SHA-256 as `client_payload.republished`;
-#   - the label `winch:needs-human`, which `run` sets when the run waits on the same published verdict twice, and
-#     `resume-failed` when `resume` did not send the next start.
+#   - the label `winch:needs-human`, which `run` sets when the run waits on the same published verdict twice or the
+#     required checks did not end while it waited for them, and `resume-failed` when `resume` did not send the next start.
 #
 # Who may start a run: `route` takes a comment command only from the repository's owner, a member of its
 # organization or a collaborator, a first filter; what decides is winch: on CI `winch run` refuses unless the issue
@@ -212,6 +212,8 @@ jobs:
           permission-issues: write
           permission-checks: read
           permission-statuses: read
+          # The merge decision reads the required checks; without this GitHub refuses that query (docs/setup.md).
+          permission-actions: read
 
       # Keep this pin. At this commit the checkout keeps the token in a file under $RUNNER_TEMP and puts only includeIf
       # entries naming that file into .git/config. `clean: false` keeps what the install wrote.
@@ -273,7 +275,30 @@ jobs:
           marker=$(openssl rand -hex 16)
           echo "::stop-commands::$marker"
           code=0
-          node .winch/bin/winch.mjs run "$ITEM" "${fix[@]}" --until review || code=$?
+          node .winch/bin/winch.mjs run "$ITEM" "${fix[@]}" --until review --wait-checks || code=$?
+          # Exit 6 (`merge: auto` only): the approve stands and only required checks that still run keep the merge. No
+          # agent runs while the job asks again every two minutes: 20 times at most, and no wait goes into the last ten
+          # minutes of the token's hour (nor does one start when that end cannot be read). After that a person looks: the
+          # label first, so that the last call, without the option, merges nothing and writes the comment with the reasons.
+          # An order of a `/winch fix` was taken by the first call, which also wrote the job's summary.
+          waited=no
+          labeled=0
+          if [ "$code" = 6 ]; then
+            waited=yes
+            end=$(date -d "$WINCH_TOKEN_EXPIRES_AT" +%s) || end=0
+            for attempt in {1..20}; do
+              if [ "$(($(date +%s) + 720))" -gt "$end" ]; then break; fi
+              sleep 120
+              code=0
+              GITHUB_STEP_SUMMARY="" node .winch/bin/winch.mjs run "$ITEM" --until review --wait-checks || code=$?
+              if [ "$code" != 6 ]; then break; fi
+            done
+          fi
+          if [ "$code" = 6 ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$ITEM/labels" -f "labels[]=winch:needs-human" > /dev/null || labeled=$?
+            code=0
+            GITHUB_STEP_SUMMARY="" node .winch/bin/winch.mjs run "$ITEM" --until review || code=$?
+          fi
           # Exit 5: the run waits for the committed verdict to be published again. When this start came from
           # publishing that very review.md again, a third publishing would wait the same way: a person looks.
           again=no
@@ -299,9 +324,19 @@ jobs:
             echo "::error::the run waits again for the verdict the workflow just published again: stopped for a person"
             exit 1
           fi
+          if [ "$labeled" != 0 ] && [ "$code" = 0 ]; then
+            echo "::error::the wait for the required checks ended, and the label winch:needs-human could not be set: a person looks at the pull request, which the last call may have merged"
+            exit 1
+          fi
           # 3 (the token, going on by itself), 4 (the review is next) and 5 (publish again) are no failure of the
           # job, so its outputs reach the jobs after it.
           if [ "$code" = 3 ] || [ "$code" = 4 ] || [ "$code" = 5 ]; then exit 0; fi
+          # A failed call ends the wait (GitHub did not answer, say), and no later event starts winch: a person looks.
+          if [ "$waited" = yes ] && [ "$code" != 0 ]; then
+            text="winch: the wait for the required checks ended with exit $code in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Nothing goes on by itself: a person looks at that run and the pull request, then takes the label winch:needs-human off the item and starts the run again."
+            gh api "repos/$GITHUB_REPOSITORY/issues/$ITEM/labels" -f "labels[]=winch:needs-human" > /dev/null || true
+            gh api "repos/$GITHUB_REPOSITORY/issues/$ITEM/comments" -f "body=$text" > /dev/null || true
+          fi
           exit "$code"
 
   # A stop for the token after a finished station (exit 3 of run or review) goes on with a new token, without a
@@ -391,7 +426,7 @@ jobs:
           npm install -g @anthropic-ai/claude-code@2.1.337
           claude --version
 
-      # Reading the required checks and the log of a failed one needs checks, statuses and actions (not measured).
+      # Reading the required checks and the log of a failed one needs checks, statuses and actions (docs/setup.md).
       - id: app
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
