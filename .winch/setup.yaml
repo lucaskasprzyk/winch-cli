@@ -41,7 +41,7 @@ profiles:
 allowed: { local: [opus-sub], ci: [api-sonnet, api-haiku] }
 default: { local: opus-sub, ci: api-sonnet }
 
-limits: { rounds: 3, fix-attempts: 2, budget-usd: 10, check-seconds: 1200 }
+limits: { rounds: 2, fix-attempts: 2, budget-usd: 10, check-seconds: 1200 }
 
 # Who merges: a person, for the first runs (#144).
 merge: manual
