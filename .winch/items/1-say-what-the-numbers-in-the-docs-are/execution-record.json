@@ -31,5 +31,9 @@
       "fixAttempts": 0
     }
   ],
-  "stopped": null
+  "stopped": {
+    "reason": "token-end",
+    "step": "pull-request",
+    "round": null
+  }
 }
