@@ -46,5 +46,9 @@
       "fixAttempts": 0
     }
   ],
-  "stopped": null
+  "stopped": {
+    "reason": "rounds",
+    "step": "fix",
+    "round": 2
+  }
 }
