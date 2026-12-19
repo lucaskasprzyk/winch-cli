@@ -171,7 +171,7 @@ function biomeLeavesWinchOut(text: string): boolean {
   }
   if (typeof parsed !== "object" || parsed === null) return false;
   const files = (parsed as { files?: unknown }).files;
-  if (typeof files !== "object" || files === null) return true;
+  if (typeof files !== "object" || files === null) return false;
   const includes = (files as { includes?: unknown }).includes;
   return (
     Array.isArray(includes) &&
