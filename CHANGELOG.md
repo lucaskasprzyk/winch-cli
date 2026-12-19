@@ -33,6 +33,7 @@ The first public release.
 - A workflow template for a target repository, with the default branch taken from origin.
 - A metrics journal for step attempts, kept on the branch `winch-metrics`.
 - An execution record with a budget, rounds and fix attempts, counted from the record winch wrote last.
+- `winch check` warns when the configuration of Biome does not leave `.winch/` out.
 
 ### Changed
 

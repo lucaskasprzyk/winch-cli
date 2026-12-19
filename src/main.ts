@@ -1,5 +1,10 @@
 import { publishReview } from "./binding.ts";
-import { checkSetup, type Env, placeFromEnv } from "./check.ts";
+import {
+  checkSetup,
+  type Env,
+  formatterWarnings,
+  placeFromEnv,
+} from "./check.ts";
 import { closeItem } from "./close.ts";
 import { defaultLaunchers } from "./launch/adapters.ts";
 import { handBack, reproduce } from "./review-run.ts";
@@ -253,7 +258,14 @@ function check(io: Io, context: Context): number {
     context.env,
     context.launchers ?? defaultLaunchers(),
   );
-  io.stdout(`${result.lines.join("\n")}\n`);
+  let warnings: string[];
+  try {
+    warnings = formatterWarnings(context.cwd, loaded, context.env);
+  } catch (error) {
+    io.stderr(`winch check: ${(error as Error).message}\n`);
+    return 1;
+  }
+  io.stdout(`${[...result.lines, ...warnings].join("\n")}\n`);
   if (result.failures.length === 0) return 0;
   for (const failure of result.failures) io.stderr(`winch check: ${failure}\n`);
   return 1;

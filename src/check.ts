@@ -1,6 +1,6 @@
 import { accessSync, constants, statSync } from "node:fs";
 import { delimiter, join } from "node:path";
-import type { Env } from "./git.ts";
+import { type Env, fileAt } from "./git.ts";
 import { tokenVariable } from "./github/client.ts";
 import type { LaunchAdapter } from "./launch/contract.ts";
 import type { Place } from "./metrics.ts";
@@ -152,6 +152,61 @@ export function checkSetup(
     if (failure !== null && !failures.includes(failure)) failures.push(failure);
   }
   return { place, lines, failures };
+}
+
+const BIOME_EXCLUSIONS: readonly string[] = [
+  ".winch",
+  ".winch/**",
+  "**/.winch",
+  "**/.winch/**",
+].flatMap((pattern) => [`!${pattern}`, `!!${pattern}`]);
+
+/** Whether the text is a Biome configuration whose `files.includes` leaves `.winch/` out. */
+function biomeLeavesWinchOut(text: string): boolean {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return false;
+  }
+  if (typeof parsed !== "object" || parsed === null) return false;
+  const files = (parsed as { files?: unknown }).files;
+  if (typeof files !== "object" || files === null) return false;
+  const includes = (files as { includes?: unknown }).includes;
+  return (
+    Array.isArray(includes) &&
+    includes.some(
+      (entry) => typeof entry === "string" && BIOME_EXCLUSIONS.includes(entry),
+    )
+  );
+}
+
+/**
+ * The warnings for the configuration of formatters at the root of the commit the setup was read
+ * from, never the working tree: one line each, for stdout. A check may run such a tool over the
+ * files winch writes under `.winch/`. Only Biome so far: `biome.json`, else `biome.jsonc`. A file
+ * that is not regular or that `JSON.parse` cannot read counts as not leaving `.winch/` out. A git
+ * error is thrown as it is by `fileAt()`.
+ */
+export function formatterWarnings(
+  repoDir: string,
+  loaded: LoadedSetup,
+  env?: Env,
+): string[] {
+  for (const name of ["biome.json", "biome.jsonc"]) {
+    const entry = fileAt(repoDir, loaded.commit, name, env);
+    if (entry.kind === "absent") continue;
+    if (
+      entry.kind === "file" &&
+      biomeLeavesWinchOut(entry.content.toString("utf8"))
+    ) {
+      return [];
+    }
+    return [
+      `Warning: winch finds no "!.winch" in files.includes of ${name} on ${loaded.ref} at ${loaded.commit}; a check that runs Biome reaches the files winch writes under .winch/ and can stop a step`,
+    ];
+  }
+  return [];
 }
 
 /**

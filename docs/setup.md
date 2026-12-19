@@ -581,6 +581,10 @@ shares a value is accepted.
   (docs/architecture.md, "The phase step"). The checks run code the agent wrote, as the user who runs winch: they are not a sandbox, and they do not run
   on CI yet.
 
+  `.winch/` holds the files winch writes (the setup, the program, the item folders); keep it out of every formatter
+  and linter a check runs, as `"!.winch"` in `files.includes` of `biome.json` does, or a check can change or refuse
+  winch's own files and stop the step. `winch check` warns when a Biome configuration has no such exclusion.
+
   The agent of `phase`, `review` and `fix` gets a shell that may run each command of `checks` exactly as written,
   with one permission rule `Bash(<command>)` for each (docs/architecture.md, "Launch adapter"); the agent of `plan`
   and `plan-review` gets no shell. Arguments added to a command, another command that needs approval, and a chain
@@ -858,7 +862,10 @@ looks for the command of a `secret:NAME` account only when it launches the agent
 The output has one block per profile: `Default profile:` when it is `default.<place>`, else `Profile:`, with its
 provider, model and effort; `Steps:` with the steps that would use it; `Account:`; and `Can start without a human:`
 with `yes` and what was confirmed (`yes, OPENROUTER_API_KEY is set and claude is on PATH`), or `no`. The default
-comes first when a step uses it, then the other profiles in the order of the steps that use them:
+comes first when a step uses it, then the other profiles in the order of the steps that use them. After the blocks,
+`winch check` prints one `Warning:` line on stdout when `biome.json` (else `biome.jsonc`) at the root of the commit the
+setup was read from, never the working tree, does not leave `.winch/` out of `files.includes` (a file `JSON.parse`
+cannot read counts as not leaving it out; no such file, no warning); a warning never changes the exit code or stderr:
 
 ```
 Place: ci
@@ -896,8 +903,8 @@ refuse.
 The command never calls a model and never checks whether a key is valid or has credit left. It runs git with its own
 environment, as `winch step` does. It exits 0 when every profile a step would use is confirmed, and 1 with the reasons
 on stderr otherwise, including when the setup cannot be read or is invalid (an account that names `GITHUB_TOKEN`
-included), a profile is not allowed for the place, a step would use `default.<place>` and it is not set, or the working tree
-or the git directory is not the clone's own (above).
+included), a profile is not allowed for the place, a step would use `default.<place>` and it is not set, the working tree
+or the git directory is not the clone's own (above), or git cannot read `biome.json` or `biome.jsonc` of that commit.
 
 ## Maintaining this repository
 
