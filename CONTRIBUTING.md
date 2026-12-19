@@ -13,6 +13,9 @@ owner-reserved paths, which only the owner changes and merges, are listed once i
 `.github/workflows/review-guard.ts`. `.winch/setup.yaml` sets `merge: manual`, so a person merges for now. Details are
 in [AGENTS.md](AGENTS.md), section "6. Tracker and PR workflow".
 
+Numbers such as `#95` in the docs and in code comments name items of the private repository that came before this
+one. They are history, not links: the same number here is another item.
+
 ## A human contribution
 
 1. Fork the repository and work on a branch.
