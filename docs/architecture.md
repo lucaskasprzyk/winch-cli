@@ -315,8 +315,11 @@ among them), and for each profile checks that its provider has a launch adapter 
 `src/launch/adapters.ts`, which `winch step` uses too, and the same reason), asks the adapter whether it ever starts
 the account (`accountRefusal`), confirms the account from the environment and `PATH` only, and looks for the
 adapter's `command` on `PATH`, with the reason the adapter's launch gives (`notOnPath()`); it never calls a model. It
-exits 1 when a step's profile cannot be resolved or a profile cannot start, with its reasons, each once
-(docs/setup.md, "winch check").
+exits 1 when a step's profile cannot be resolved or a profile cannot start, with its reasons, each once, or when git
+cannot read `biome.json` or `biome.jsonc` of the setup's commit (docs/setup.md, "winch check"). After the profile
+blocks `formatterWarnings()` adds one `Warning:` line on stdout when `biome.json`, else `biome.jsonc`, at the root of
+that commit (read with `fileAt()`, never the working tree) does not leave `.winch/` out of `files.includes`; a warning
+never changes the exit code or stderr.
 `startFailure()` in `src/check.ts` is the account rule, and `winch step` calls it as well, so both refuse with the
 same reason. For a `subscription` that rule accepts (locally, with `claude`), it already looks for the command,
 in `winch check` and in `winch step` before the launch, and where it refuses a subscription (on CI, or with

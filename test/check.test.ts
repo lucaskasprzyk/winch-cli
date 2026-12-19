@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import {
+  chmodSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+} from "node:fs";
 import { devNull, tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { after, describe, it } from "node:test";
@@ -448,6 +454,97 @@ describe("place and PATH", () => {
     const env = { PATH: [plain, dir].join(delimiter) };
     assert.equal(findOnPath("claude", env, "linux"), join(dir, "claude"));
     assert.equal(findOnPath("codex", env, "linux"), null);
+  });
+});
+
+describe("winch check warns about .winch/ in a formatter's configuration", () => {
+  const CI_ENV = {
+    CI: "true",
+    ANTHROPIC_API_KEY: "test-value",
+    OPENROUTER_API_KEY: "test-value",
+    PATH: binWith("claude"),
+  };
+  const withFiles = (files: Record<string, string>): Repos => {
+    const r = makeRepos({ [SETUP_PATH]: MAIN_SETUP, ...files });
+    repos.push(r);
+    return r;
+  };
+  const warning = (file: string, commit: string) =>
+    `Warning: winch finds no "!.winch" in files.includes of ${file} on origin/main at ${commit}; a check that runs Biome reaches the files winch writes under .winch/ and can stop a step`;
+  const commitOf = (stdout: string) =>
+    /^Setup: .* at ([0-9a-f]{40})$/m.exec(stdout)?.[1] ?? assert.fail(stdout);
+  const LEFT_OUT = '{"files":{"includes":["**","!.winch"]}}';
+
+  it("warns last for a biome.json without files", async () => {
+    const { work } = withFiles({ "biome.json": "{}" });
+    const result = await check(work, CI_ENV);
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(result.stderr, "");
+    const lines = result.stdout.trimEnd().split("\n");
+    assert.equal(lines.at(-1), warning("biome.json", commitOf(result.stdout)));
+  });
+
+  it("says nothing when biome.json leaves .winch out", async () => {
+    const plain = await check(withFiles({}).work, CI_ENV);
+    const { work } = withFiles({ "biome.json": LEFT_OUT });
+    const result = await check(work, CI_ENV);
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(result.stderr, "");
+    assert.equal(
+      result.stdout.replace(commitOf(result.stdout), "X"),
+      plain.stdout.replace(commitOf(plain.stdout), "X"),
+    );
+  });
+
+  it("warns for a biome.jsonc with a comment", async () => {
+    const { work } = withFiles({
+      "biome.jsonc": `// comment\n${LEFT_OUT}\n`,
+    });
+    const result = await check(work, CI_ENV);
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(
+      result.stdout.trimEnd().split("\n").at(-1),
+      warning("biome.jsonc", commitOf(result.stdout)),
+    );
+  });
+
+  it("does not read a biome.json that is only in the working tree", async () => {
+    const { work } = withFiles({});
+    writeFile(join(work, "biome.json"), "{}");
+    const result = await check(work, CI_ENV);
+    assert.equal(result.code, 0, result.stderr);
+    assert.doesNotMatch(result.stdout, /Warning:/);
+  });
+
+  it("keeps exit 1 and the stderr line when a profile cannot start, and warns on stdout", async () => {
+    const { work } = withFiles({ "biome.json": "{}" });
+    const { ANTHROPIC_API_KEY: _key, ...env } = CI_ENV;
+    const result = await check(work, env);
+    assert.equal(result.code, 1);
+    assert.equal(
+      result.stderr,
+      "winch check: the environment variable ANTHROPIC_API_KEY is not set or is empty\n",
+    );
+    assert.equal(
+      result.stdout.trimEnd().split("\n").at(-1),
+      warning("biome.json", commitOf(result.stdout)),
+    );
+  });
+
+  it("gives no warning for a .prettierrc without .prettierignore", async () => {
+    const { work } = withFiles({ ".prettierrc": "{}" });
+    const result = await check(work, CI_ENV);
+    assert.equal(result.code, 0, result.stderr);
+    assert.doesNotMatch(result.stdout, /Warning:/);
+  });
+
+  it("gives no warning for this repository's own biome.json", async () => {
+    const { work } = withFiles({
+      "biome.json": readFileSync(join(root, "biome.json"), "utf8"),
+    });
+    const result = await check(work, CI_ENV);
+    assert.equal(result.code, 0, result.stderr);
+    assert.doesNotMatch(result.stdout, /Warning:/);
   });
 });
 
