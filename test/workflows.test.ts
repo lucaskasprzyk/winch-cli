@@ -1311,7 +1311,7 @@ describe("templates/winch.yml", () => {
     );
     assert.deepEqual(asked, {
       route: null,
-      run: { ...write, ...checks },
+      run: { ...write, ...checks, "permission-actions": "read" },
       resume: dispatch,
       "resume-failed": null,
       review: { ...write, ...checks, "permission-actions": "read" },
@@ -1675,11 +1675,11 @@ describe("templates/winch.yml", () => {
     it("names the comment of a /winch fix start, and none for any other start (#69)", () => {
       assert.equal(
         winchRun(4).args,
-        ".winch/bin/winch.mjs run 7 --until review\n",
+        ".winch/bin/winch.mjs run 7 --until review --wait-checks\n",
       );
       assert.equal(
         winchRun(4, "4242").args,
-        ".winch/bin/winch.mjs run 7 --fix-comment 4242 --until review\n",
+        ".winch/bin/winch.mjs run 7 --fix-comment 4242 --until review --wait-checks\n",
       );
     });
 
@@ -1696,6 +1696,195 @@ describe("templates/winch.yml", () => {
         assert.equal(written, `exit=${exit}\n`);
       });
     }
+
+    /**
+     * The same step while required checks run: winch ends with the codes of `exits` one after another, the last one
+     * again and again, and `date` and `sleep` stand for a clock that only `sleep` moves.
+     */
+    function waitingRun(
+      exits: number[],
+      { minutes = 60, label = 0, fixComment = "", end = "END" } = {},
+    ) {
+      const dir = freshDir();
+      const bin = join(dir, "bin");
+      const output = join(dir, "github-output");
+      const log = join(dir, "calls");
+      mkdirSync(bin);
+      writeFileSync(join(dir, "clock"), "1000000\n");
+      writeFileSync(join(dir, "exits"), `${exits.join("\n")}\n`);
+      const stubs = {
+        node: [
+          `echo "winch $*" >> '${log}'`,
+          `if [ -n "$GITHUB_STEP_SUMMARY" ]; then echo "$*" >> '${dir}/summaries'; fi`,
+          `code=$(head -n 1 '${dir}/exits')`,
+          `if [ "$(grep -c . '${dir}/exits')" -gt 1 ]; then tail -n +2 '${dir}/exits' > '${dir}/rest'; mv '${dir}/rest' '${dir}/exits'; fi`,
+          'exit "$code"',
+        ],
+        sleep: [
+          `echo "sleep $*" >> '${log}'`,
+          `echo $(($(cat '${dir}/clock') + $1)) > '${dir}/clock.new'`,
+          `mv '${dir}/clock.new' '${dir}/clock'`,
+        ],
+        date: [
+          `if [ "$*" = "+%s" ]; then cat '${dir}/clock'; exit 0; fi`,
+          `if [ "$*" = "-d END +%s" ]; then echo ${1000000 + minutes * 60}; exit 0; fi`,
+          "exit 64",
+        ],
+        gh: [`echo "gh $*" >> '${log}'`, `exit ${label}`],
+      };
+      for (const [name, lines] of Object.entries(stubs)) {
+        writeFileSync(join(bin, name), `#!/bin/sh\n${lines.join("\n")}\n`);
+        chmodSync(join(bin, name), 0o755);
+      }
+      const run = spawnSync(
+        "bash",
+        ["--noprofile", "--norc", "-e", "-c", script],
+        {
+          cwd: dir,
+          env: {
+            PATH: `${bin}:${process.env.PATH ?? ""}`,
+            GITHUB_OUTPUT: output,
+            GITHUB_REPOSITORY: "acme/widgets",
+            GITHUB_SERVER_URL: "https://github.com",
+            GITHUB_RUN_ID: "99",
+            GITHUB_STEP_SUMMARY: join(dir, "summary"),
+            ITEM: "7",
+            FIX_COMMENT: fixComment,
+            WINCH_TOKEN_EXPIRES_AT: end,
+          },
+          encoding: "utf8",
+        },
+      );
+      return {
+        run,
+        written: readFileSync(output, "utf8"),
+        calls: readFileSync(log, "utf8").trimEnd().split("\n"),
+        summaries: readFileSync(join(dir, "summaries"), "utf8"),
+      };
+    }
+    const ask = "winch .winch/bin/winch.mjs run 7 --until review --wait-checks";
+    const settle = "winch .winch/bin/winch.mjs run 7 --until review";
+    const person =
+      "gh api repos/acme/widgets/issues/7/labels -f labels[]=winch:needs-human";
+    const failed = (exit: number) =>
+      `gh api repos/acme/widgets/issues/7/comments -f body=winch: the wait for the required checks ended with exit ${exit} in https://github.com/acme/widgets/actions/runs/99. Nothing goes on by itself: a person looks at that run and the pull request, then takes the label winch:needs-human off the item and starts the run again.`;
+
+    it("asks again every two minutes while only required checks that run keep the merge, and ends with the merge", () => {
+      const { run, written, calls } = waitingRun([6, 6, 0]);
+      assert.equal(run.status, 0, run.stdout + run.stderr);
+      assert.equal(written, "exit=0\n");
+      assert.deepEqual(calls, [ask, "sleep 120", ask, "sleep 120", ask]);
+    });
+
+    it("waits for nothing when the first answer is not exit 6", () => {
+      for (const exit of [0, 1, 3, 4, 5]) {
+        assert.deepEqual(waitingRun([exit]).calls, [ask], `exit ${exit}`);
+      }
+    });
+
+    it("leaves the job's summary to the first call", () => {
+      assert.equal(waitingRun([6, 6, 0]).summaries, `${ask.slice(6)}\n`);
+      assert.equal(
+        waitingRun([6, 0], { minutes: 10 }).summaries,
+        `${ask.slice(6)}\n`,
+      );
+    });
+
+    it("tells a person when a call of the wait fails, with the label and the run's address, and fails the job", () => {
+      for (const label of [0, 1]) {
+        const { run, written, calls } = waitingRun([6, 1], { label });
+        assert.equal(run.status, 1, run.stdout + run.stderr);
+        assert.equal(written, "exit=1\n");
+        assert.deepEqual(calls, [ask, "sleep 120", ask, person, failed(1)]);
+      }
+    });
+
+    for (const exit of [3, 4, 5]) {
+      it(`ends the wait on exit ${exit} and hands it on as without a wait`, () => {
+        const { run, written, calls } = waitingRun([6, exit]);
+        assert.equal(run.status, 0, run.stdout + run.stderr);
+        assert.equal(written, `exit=${exit}\n`);
+        assert.deepEqual(calls, [ask, "sleep 120", ask]);
+      });
+    }
+
+    it("stops waiting after 20 times: the label first, then one call without the option", () => {
+      const { run, written, calls } = waitingRun([
+        ...Array<number>(21).fill(6),
+        0,
+      ]);
+      assert.equal(run.status, 0, run.stdout + run.stderr);
+      assert.equal(written, "exit=0\n");
+      assert.deepEqual(calls, [
+        ask,
+        ...Array.from({ length: 20 }, () => ["sleep 120", ask]).flat(),
+        person,
+        settle,
+      ]);
+    });
+
+    it("lets no wait go into the last ten minutes of the token's hour, by the clock before each one", () => {
+      for (const [minutes, waits] of [
+        [10, 0],
+        [11, 0],
+        [12, 1],
+        [13, 1],
+        [14, 2],
+        [20, 5],
+      ] as const) {
+        const sixes = Array<number>(waits + 1).fill(6);
+        assert.deepEqual(
+          waitingRun([...sixes, 0], { minutes }).calls,
+          [
+            ask,
+            ...Array.from({ length: waits }, () => ["sleep 120", ask]).flat(),
+            person,
+            settle,
+          ],
+          `${minutes} minutes`,
+        );
+      }
+    });
+
+    it("does not wait when the token's end cannot be read: a person looks", () => {
+      const { calls } = waitingRun([6, 0], { end: "unreadable" });
+      assert.deepEqual(calls, [ask, person, settle]);
+    });
+
+    it("gives the last call of the wait even when the label could not be set, and then fails the job", () => {
+      const { run, calls } = waitingRun([6, 0], { minutes: 10, label: 1 });
+      assert.equal(run.status, 1);
+      assert.deepEqual(calls, [ask, person, settle]);
+      assert.match(
+        run.stdout,
+        /^::error::the wait for the required checks ended, and the label winch:needs-human could not be set/m,
+      );
+    });
+
+    it("hands on the code of the last call when the label could not be set and winch failed or goes on", () => {
+      for (const [exit, status] of [
+        [1, 1],
+        [4, 0],
+      ] as const) {
+        const { run, written } = waitingRun([6, exit], {
+          minutes: 10,
+          label: 1,
+        });
+        assert.equal(run.status, status, `exit ${exit}`);
+        assert.equal(written, `exit=${exit}\n`);
+      }
+    });
+
+    it("names the comment of a /winch fix start in the first call alone, which takes the order", () => {
+      const { calls } = waitingRun([6, 0], { fixComment: "4242" });
+      assert.deepEqual(calls, [
+        "winch .winch/bin/winch.mjs run 7 --fix-comment 4242 --until review --wait-checks",
+        "sleep 120",
+        ask,
+      ]);
+      const last = waitingRun([6, 0], { minutes: 10, fixComment: "4242" });
+      assert.equal(last.calls.at(-1), settle);
+    });
 
     it("stops workflow commands while winch runs, with a marker no one can guess", () => {
       const { run } = winchRun(1);
@@ -2790,6 +2979,7 @@ describe("templates/winch.yml", () => {
             "permission-issues": "write",
             "permission-checks": "read",
             "permission-statuses": "read",
+            "permission-actions": "read",
           },
           env: null,
           run: null,

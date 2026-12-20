@@ -4,7 +4,7 @@ All notable changes to this project are listed in this file. The project is befo
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-19
+## [0.2.0] - 2026-12-20
 
 The first public release.
 
@@ -53,6 +53,7 @@ The first public release.
 - A GitHub GET is retried once.
 - A run says which step failed when comment ids do not reach origin.
 - A person is told when resume did not send the next start.
+- With `merge: auto` the workflow template reaches the merge: its job `run` may read the required checks (`actions: read`), and it waits for checks that still run after the approve, for about 40 minutes at most.
 - A new pull request no longer stays without its code review when GitHub shows its head late: the run reads it again for up to a minute, and tells a person if it still lags.
 - The item branch is put back after the checks when an exception interrupts them.
 - A hidden submodule is shown to the review.

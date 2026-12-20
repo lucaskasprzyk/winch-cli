@@ -168,8 +168,9 @@ one committed on the item branch, never the review job's token. The review job, 
 checks and the log of a failed one with winch's token, so that token must be able to read the repository's Actions
 jobs and logs: GitHub's reference says "Anyone with read access to the repository can use this endpoint" for both, and
 names no permission of a GitHub App or a fine-grained token. The template asks for `checks`, `statuses` and `actions`
-read; which of them GitHub needs is not measured. Without it the review on CI fails before its agent. Its agent gets
-no token. The jobs: below, "The workflow of a target repository".
+read. Without `actions` GitHub answers the query for the required checks with "Resource not accessible by integration"
+(the job `run` on 2026-12-19, which did not ask for it then; `review`, which did, read the same checks). Without it the
+review on CI fails before its agent, and with `merge: auto` `run` cannot settle the merge. The review's agent gets no token. The jobs: below, "The workflow of a target repository".
 
 Runs the reviewer on CI asks for (#75; docs/architecture.md, "Runs the reviewer asks for") take two more jobs, after
 a review job whose output `runs-asked` names a commit (winch appends `runs-asked=<sha>` to `GITHUB_OUTPUT` when the
@@ -291,7 +292,7 @@ exception is `reproduce`, whose two checkouts are one commit deep: winch reads o
 | Job             | Runs when                                                                          | Holds                                                              | Does                                                                                               |
 | --------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
 | `route`         | one of the starts above                                                            | the workflow token, `contents` and `pull-requests` read; no secret | finds the item, and whether a run, a close or nothing follows                                      |
-| `run`           | `route` says run                                                                   | the author token, the engine key                                   | the installs, then `winch run <item> --until review`                                               |
+| `run`           | `route` says run                                                                   | the author token, the engine key                                   | the installs, then `winch run <item> --until review --wait-checks`, again on exit 6                |
 | `resume`        | exit 3 of `run` or of `review`, exit 4 of `review`                                 | the author token, `contents: write`                                | a `repository_dispatch` for the item                                                               |
 | `resume-failed` | `resume` failed, hit its timeout or was cancelled                                  | the workflow token, `issues: write`; no secret                     | sets `winch:needs-human` and writes one comment of fixed text with the run's link on the item      |
 | `review`        | exit 4 of `run`                                                                    | the author token, the engine key                                   | `winch run <item> --until fix`: the review attempt, its agent without a shell (#67)                |
@@ -313,7 +314,7 @@ later than the token's own end; above, "The token and its end"). Then a read-onl
 Claude Code at an exact version (2.1.337, `claude --version` fails the job when its install script did not run, where
 npm only warns), and the repository's dependencies with the command in the repository variable `WINCH_INSTALL` (no key
 of the setup names one; empty installs nothing). Only then is the author app's token minted (`contents`,
-`pull-requests`, `issues` write, `checks` and `statuses` read) and the repository checked out again with it, so no
+`pull-requests`, `issues` write, `checks`, `statuses` and `actions` read) and the repository checked out again with it, so no
 install script runs while a token file lies on the runner's disk. What an install script writes into `GITHUB_ENV`,
 `BASH_ENV` or `GITHUB_PATH` still reaches the later steps (measured for #76); the order keeps the token off the disk
 during the installs, not the repository's code away from the token, which the run's checks execute anyway. Then the
@@ -339,11 +340,21 @@ branch `refs/remotes/origin/HEAD` names, and the pinned checkout does not write 
   `client_payload.republished`; when the next `run` ends with 5 again on a `review.md` with that hash, the job does
   not publish a third time: it sets the label `winch:needs-human`, writes one comment of fixed text on the item and
   fails.
+- 6, in `run` only and only with `merge: auto`: the approve stands, and required checks that run or have not reported
+  are all that keeps the merge (`--wait-checks`; below, "`merge`"). The job asks again every two minutes, 20 times at
+  most, and no wait goes into the last ten minutes of the token's hour. While the head stands no agent runs, but the
+  job's runner does: the wait costs the minutes the checks take after the approve, at most 40 and the calls themselves.
+  When the limit comes first, the job sets the label `winch:needs-human` and calls `winch run` once more without the
+  option: winch merges nothing and writes the comment that names `needs-human` and each check still missing. After that
+  a person takes the label off the item, else winch does not merge, and starts the run again. A call that fails during
+  the wait, for example because GitHub did not answer, ends it: the job sets the same label, writes one comment of fixed
+  text with the run's address on the item, which asks for the same, and fails. The job never ends with 6. The wait holds
+  the item's concurrency group (below, "The time"), as a run of any other station does: a `close` that waits there gives
+  way to a start that comes after it.
 
-**The review and the publishing.** `review` mints the author token with `actions: read` beside the permissions of
-`run` (the required checks and the log of a failed one; which permission GitHub needs is not measured) and installs
-only Claude Code: no code of the repository runs there. Its `winch run` either asks for runs (winch appends
-`runs-asked=<sha>` to `GITHUB_OUTPUT`) or leaves `review.md`, which the job hands to `publish` as an artifact kept one
+**The review and the publishing.** `review` mints the author token with the permissions of `run` (it reads the required
+checks and the log of a failed one) and installs only Claude Code: no code of the repository runs there. Its
+`winch run` either asks for runs (winch appends `runs-asked=<sha>` to `GITHUB_OUTPUT`) or leaves `review.md`, which the job hands to `publish` as an artifact kept one
 day, only when it differs from the `review.md` the item branch held when the job checked it out, so a review job that
 wrote none (a rerun, a pending request) hands over nothing. `publish` holds the reviewer app's token from the environment `reviewer`, which only the default branch may use,
 checks out the default branch and never the pull request's code, and holds no engine key. It publishes the artifact,
@@ -379,7 +390,7 @@ open into the next step when a step fails inside it, is not measured on a runner
 
 **The time.** Each job's `timeout-minutes` is 60 or less, and no job mints a second token: an installation token lives
 one hour (#94), and winch reads its token once. `close` asks `winch close` again every 5 minutes while it exits 3, at
-most 9 times. One writer per item at a time: `run`, `review`, `hand-back` and `close` share the concurrency group
+most 9 times; `run` asks again while `winch run` exits 6 (above). One writer per item at a time: `run`, `review`, `hand-back` and `close` share the concurrency group
 `winch-<item>` with `cancel-in-progress: false`. A running job is never cancelled, but GitHub keeps at most one waiting
 job per group, so a third start while one runs and one waits replaces the waiting one ("By default, any existing
 `pending` job or workflow in the same concurrency group will be canceled", github/docs,
@@ -706,7 +717,7 @@ shares a value is accepted.
     `has not reported` in its comment and keeps it from asking for the merge. Without a rule winch finds no required
     check, and the condition never holds. `winch run <item> --wait-checks` ends with exit 6, writing nothing, while the
     required checks are the only condition missing, one runs or has not reported and each of the others is `success`;
-    the caller starts it again.
+    the caller starts it again, as the template's job `run` does.
   - In the same rule one required approval, and the dismissal of stale approvals on a push.
   - A token that cannot bypass this rule: winch's account has no admin rights on the repository, or the rule applies to
     administrators too ("Do not allow bypassing the above settings"), and it is on no bypass list of a ruleset. GitHub's
