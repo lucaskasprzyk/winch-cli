@@ -1988,6 +1988,24 @@ describe("the required checks that have not reported, and --wait-checks (#176)",
     );
   });
 
+  it("compares a required check name exactly: Check has not reported beside a green check", async () => {
+    const w = await approved();
+    w.host.requiredNames = ["Check"];
+    const waiting = await start(w, true, ["--wait-checks"]);
+    assert.equal(waiting.code, 6, waiting.stderr);
+    assert.ok(
+      waiting.stdout.includes(WAITS(w.head, "Check has not reported")),
+      waiting.stdout,
+    );
+    assertNotAsked(w);
+    assert.deepEqual(comments(w), []);
+    const plain = await start(w);
+    assert.equal(plain.code, 0, plain.stderr);
+    assertNotAsked(w);
+    assert.equal(comments(w).length, 1);
+    assert.match(comments(w)[0] ?? "", /Check \(has not reported\)/);
+  });
+
   const same: [string, () => Promise<World>][] = [
     ["no check is known and none reported", () => approved({ checks: [] })],
     [
