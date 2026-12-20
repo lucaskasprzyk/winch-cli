@@ -182,10 +182,10 @@ two of #67 has its cases there (#67: a verdict dismissed once, and none dismisse
 log cut between characters, and none for a check without a log or of another name): a review of a commit that is not the head is refused and sends nothing, the verdict for a commit ignores a
 newer review on another commit, a dismissed latest review gives no verdict, an identity is matched without case, a
 commit that is not 40 lowercase hexadecimal digits, a time that is none and a review body one byte over the limit are
-refused before the identifier is looked at (an open pull request, a missing one, an identifier no host gives),
+refused before the identifier is looked at (an open pull request, a missing one, an identifier no host gives), a review body of exactly the limit is published, also in characters of three bytes,
 an automatic merge for a head that moved or a pull request that is not open turns on nothing, a merge (#68) of the expected
 head is done, and of a head that moved, against the host's rules or of a pull request that is not open is not, the right to bypass the rules is yes, no or not said, a comment in the same
-second as a time with a fraction is kept, and one of the second before a whole-second time is not. What the suite does not hold: `requiredChecks` of a commit the host does not
+second as a time with a fraction is kept, and one of the second before a whole-second time is not; the stand-in alone holds a comment time with a fraction (a case of its own, as GitHub gives none). What the suite does not hold: `requiredChecks` of a commit the host does not
 know, which GitHub fails "not-found" and the stand-in, which knows no commits, answers with none; and whatever only
 GitHub's answers can show (paging, malformed answers, the order of a check's runs), which `test/host-github.test.ts`
 holds. `test/review-ci.test.ts` holds the review on CI (#67) on the stand-ins: the reviewer's agent without a shell or
