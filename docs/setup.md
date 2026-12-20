@@ -717,7 +717,9 @@ shares a value is accepted.
     `has not reported` in its comment and keeps it from asking for the merge. Without a rule winch finds no required
     check, and the condition never holds. `winch run <item> --wait-checks` ends with exit 6, writing nothing, while the
     required checks are the only condition missing, one runs or has not reported and each of the others is `success`;
-    the caller starts it again, as the template's job `run` does.
+    the caller starts it again, as the template's job `run` does. The name of a required check is written in the rule
+    exactly as the workflow reports it, capitals included: winch compares the two names exactly, and "`Check` has not
+    reported" beside a green `check` is the sign that the two differ.
   - In the same rule one required approval, and the dismissal of stale approvals on a push.
   - A token that cannot bypass this rule: winch's account has no admin rights on the repository, or the rule applies to
     administrators too ("Do not allow bypassing the above settings"), and it is on no bypass list of a ruleset. GitHub's
