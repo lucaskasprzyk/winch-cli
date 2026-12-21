@@ -752,7 +752,7 @@ shares a value is accepted.
 - `person-merges` is a list of paths that a person merges also with `merge: auto` (#177). Left out or `[]`, nothing
   changes. These places are the repository's own rule, not winch's: in another repository `templates/` is ordinary code,
   so the setup, which winch reads from the default branch and no step may change, names them. The list of
-  this repository, whose `merge` is `auto`, must hold `.github/workflows/`, `.claude/`, `.codex/`, `.winch/`, `templates/`,
+  this repository, should its `merge` be `auto`, must hold `.github/workflows/`, `.claude/`, `.codex/`, `.winch/`, `templates/`,
   the three `CODEOWNERS` places and `package.json`.
   - A path is relative to the repository root and covers the path itself, everything below it, and a name on the way to
     it (`.github` for `.github/workflows/`). Letter case does not count, for the entry and for the path. A `/` at the end
