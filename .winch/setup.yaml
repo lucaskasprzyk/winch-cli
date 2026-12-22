@@ -43,8 +43,8 @@ default: { local: opus-sub, ci: api-sonnet }
 
 limits: { rounds: 3, fix-attempts: 2, budget-usd: 10, check-seconds: 1200 }
 
-# Who merges: winch, after a binding approve and the required checks.
-merge: auto
+# Who merges: the leading session, after a separate review of the change; winch merges nothing.
+merge: manual
 # What a person merges all the same: OWNER_RESERVED of .github/workflows/review-guard.ts and package.json, for its version.
 person-merges:
   - .github/workflows/

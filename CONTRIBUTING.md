@@ -10,8 +10,9 @@ commits and opens the pull request, and the reviewer app reviews it. The rest of
 
 The agent hosts carry guard rails: `.claude/settings.json` for Claude and `.codex/hooks.json` for Codex. The
 owner-reserved paths, which only the owner changes and merges, are listed once in `OWNER_RESERVED` of
-`.github/workflows/review-guard.ts`. `.winch/setup.yaml` sets `merge: auto`, so winch merges an approved pull request
-of an item once the required checks pass, except one that touches a path of `person-merges`, which a person merges.
+`.github/workflows/review-guard.ts`. `.winch/setup.yaml` sets `merge: manual`: every change gets a separate review,
+and then the leading session merges exactly the reviewed head commit. Neither winch nor GitHub's auto-merge merges;
+a change that touches a path of `person-merges` is merged by the owner.
 Details are in [AGENTS.md](AGENTS.md), section "6. Tracker and PR workflow".
 
 Numbers such as `#95` in the docs and in code comments name items of the private repository that came before this
