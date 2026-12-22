@@ -735,7 +735,8 @@ jobs:
           echo "::$marker::"
           exit "$code"
 
-  # Author token, no engine key. After `request-changes` the next start fixes; after `approve` it merges (#68).
+  # Author token, no engine key. After `request-changes` the next start fixes; after `approve` it settles who merges
+  # (#68): with `merge: manual` a person does, and it only comments on the open, approved head.
   # After a verdict published again it names that review.md, so that `run` stops when it waits on it once more.
   continue:
     needs: [route, publish]

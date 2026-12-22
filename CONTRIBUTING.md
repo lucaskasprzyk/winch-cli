@@ -44,8 +44,9 @@ pull request's "How verified" section. List any check you could not run.
 
 ## Review and merge
 
-The merge rule is in [AGENTS.md](AGENTS.md), section "6. Tracker and PR workflow": a regular item pull request merges
-automatically once `check` is green and the reviewer app has approved the head commit; a pull request that changes an
+The merge rule is in [AGENTS.md](AGENTS.md), section "6. Tracker and PR workflow": the leading session
+squash-merges exactly the separately reviewed head commit of a regular item pull request, once `check` is green and the
+reviewer app has approved that commit; a pull request that changes an
 owner-reserved path (listed in `OWNER_RESERVED`, `.github/workflows/review-guard.ts`), the package version or a release
 is merged by the owner, and `review.yml` approves it only when it is the owner's own and the owner asked for that
 explicitly. `review.yml` approves only a pull request that targets the default branch.
