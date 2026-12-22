@@ -988,8 +988,8 @@ What stays unprotected:
   session that can put its own `node` or `gh` earlier on `PATH`, or set `NODE_OPTIONS`, runs its own code under the
   rule.
 - The conditions hold at the approval, not at the merge. `main` can move after the approve; GitHub does not dismiss
-  the approval then, and auto-merge squashes onto the new `main` without a run on the result, since the ruleset's
-  `strict_required_status_checks_policy` is `false` (read on 2026-12-10).
+  the approval then, and the explicit squash of the reviewed head lands on the new `main` without a run on the
+  result, since the ruleset's `strict_required_status_checks_policy` is `false` (read on 2026-12-10).
 - The body's sum shows that the body did not change between its hashing and the start, not who wrote it.
 
 To check on the first run, since none of it is measured yet:
