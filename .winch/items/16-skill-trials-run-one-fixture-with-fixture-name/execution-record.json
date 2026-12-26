@@ -38,7 +38,11 @@
       "humanCheck": null
     }
   ],
-  "stopped": null,
+  "stopped": {
+    "reason": "token-end",
+    "step": "pull-request",
+    "round": null
+  },
   "attempts": [
     {
       "station": "plan",
