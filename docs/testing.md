@@ -203,8 +203,9 @@ Real model calls and network access, by rule (AGENTS.md, Boundaries). The checks
 ## Skill trials
 
 A step's skill is an instruction for a model, so whether it works is a question for a model, not for the stand-in.
-`node scripts/skill-trial.ts <skill> --runs <n> --model <model> [--effort <effort>] [--keep]` runs the skill of the
-registered step that uses it against each of its fixtures, `n` times each, one run at a time, with a real agent on
+`node scripts/skill-trial.ts <skill> --runs <n> --model <model> [--effort <effort>] [--fixture <name>] [--keep]` runs the skill of the
+registered step that uses it against each of its fixtures, `n` times each, one run at a time (`--fixture <name>` runs
+only the fixture folder of that name, and refuses a name the skill has no folder for), with a real agent on
 this machine's subscription login (`claude` with account `subscription`; there is no default model). It is not part of
 `npm run check`, no test calls it, and no CI job runs it: each run costs a model call.
 
