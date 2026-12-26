@@ -9,12 +9,7 @@
     "knownCostUsd": 0.9557168,
     "unknownCostAttempts": 0
   },
-  "publishing": {
-    "attempt": "31d451ed-ab50-4cb2-9ff6-b416fde735d3",
-    "step": "phase",
-    "artifact": "phases/2.md",
-    "sha256": "211ee8f19191b021408349540f7142a051f13e7abc07fc0eeecd725228b2a167"
-  },
+  "publishing": null,
   "rounds": {
     "planReview": [
       {
@@ -38,7 +33,7 @@
     },
     {
       "phase": 2,
-      "commit": null,
+      "commit": "6c1c7336257e6e38ff3d3f716432f9cef1ca965d",
       "fixAttempts": 0,
       "humanCheck": null
     }
