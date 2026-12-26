@@ -66,6 +66,30 @@ describe("the arguments of scripts/skill-trial.ts", () => {
     );
   });
 
+  it("returns fixture only when --fixture is given, and refuses a missing or repeated value", () => {
+    const base = ["winch-plan", "--runs", "1", "--model", "m"];
+    assert.equal("fixture" in (parseTrialArgs(base) as object), false);
+    assert.deepEqual(parseTrialArgs([...base, "--fixture", "a-small"]), {
+      skill: "winch-plan",
+      runs: 1,
+      model: "m",
+      effort: null,
+      keep: false,
+      fixture: "a-small",
+    });
+    for (const [args, error] of [
+      [[...base, "--fixture"], "--fixture needs a value"],
+      [[...base, "--fixture", "--keep"], "--fixture needs a value"],
+      [
+        [...base, "--fixture", "a", "--fixture", "b"],
+        "--fixture is given twice",
+      ],
+      [[...base, "--fixture=a"], "unknown option --fixture=a"],
+    ] as const) {
+      assert.deepEqual(parseTrialArgs(args), { error }, args.join(" "));
+    }
+  });
+
   it("has no default model and refuses what it does not know", () => {
     for (const [args, error] of [
       [["winch-plan", "--runs", "3"], /--model is required/],
@@ -189,6 +213,75 @@ describe("the runs of scripts/skill-trial.ts", () => {
     assert.deepEqual(value("--allowedTools"), []);
     assert.ok(!args.some((arg) => arg.includes("Bash")));
     assert.doesNotMatch(stdout, /cannot run the check/);
+  });
+
+  it("runs only the named fixture with --fixture, and all without it", async () => {
+    const run = async (fixture?: string) => {
+      const agent = standInAgent(scratch, { artifact: "write" });
+      let stdout = "";
+      const results = await runTrials(
+        fixture === undefined ? options : { ...options, fixture },
+        {
+          fixturesDir: fixtures,
+          env: {
+            PATH: [agent.bin, process.env.PATH ?? ""].join(delimiter),
+            HOME: testHome,
+          },
+        },
+        {
+          stdout: (text) => {
+            stdout += text;
+          },
+          stderr: (text) => {
+            stdout += text;
+          },
+        },
+      );
+      return { results, stdout };
+    };
+    const one = await run("b-criteria");
+    assert.deepEqual(Object.fromEntries(one.results), {
+      "b-criteria": ["incomplete", "incomplete"],
+    });
+    assert.match(
+      one.stdout,
+      /\nskill winch-plan, model claude-sonnet-5-5, 2 run\(s\) per fixture:\nb-criteria: 2\/2 incomplete\n$/,
+    );
+    assert.doesNotMatch(one.stdout, /a-small/);
+    const all = await run();
+    assert.deepEqual([...all.results.keys()], ["a-small", "b-criteria"]);
+  });
+
+  it("refuses an unknown --fixture before any agent starts", async () => {
+    for (const name of ["nope", "../x", "a-small/repo", "A-SMALL"]) {
+      const agent = standInAgent(scratch, { artifact: "write" });
+      await assert.rejects(
+        runTrials(
+          { ...options, fixture: name },
+          {
+            fixturesDir: fixtures,
+            env: {
+              PATH: [agent.bin, process.env.PATH ?? ""].join(delimiter),
+              HOME: testHome,
+            },
+          },
+          { stdout: () => {}, stderr: () => {} },
+        ),
+        {
+          message: `--fixture: winch-plan has no fixture ${name}; it has a-small, b-criteria`,
+        },
+      );
+      assert.equal(existsSync(agent.recordPath), false, name);
+    }
+    const empty = mkdtempSync(join(scratch, "empty-"));
+    await assert.rejects(
+      runTrials(
+        { ...options, fixture: "x" },
+        { fixturesDir: empty, env: {} },
+        { stdout: () => {}, stderr: () => {} },
+      ),
+      /holds no fixture/,
+    );
   });
 
   it("counts an open question, and a failure by its cause", async () => {

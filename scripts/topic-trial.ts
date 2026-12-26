@@ -161,6 +161,8 @@ export interface TopicTrialOptions extends TrialOptions {
 export function parseTopicArgs(
   args: readonly string[],
 ): TopicTrialOptions | { error: string } {
+  // `--fixture` belongs to skill-trial.ts alone; here `--plan` names the one fixture.
+  if (args.includes("--fixture")) return { error: "unknown option --fixture" };
   const at = args.indexOf("--plan");
   if (at === -1) return parseTrialArgs(args);
   const plan = args[at + 1];

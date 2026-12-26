@@ -1,0 +1,57 @@
+{
+  "format": "winch-execution-record",
+  "version": 4,
+  "item": "16",
+  "pullRequest": {
+    "id": "17",
+    "url": "https://github.com/lucaskasprzyk/winch-cli/pull/17",
+    "metricsComment": "8102302217",
+    "openedEvent": "8102300902",
+    "reviewComments": []
+  },
+  "stateComment": "8101604619",
+  "counters": {
+    "attempts": 5,
+    "knownCostUsd": 0.9557168,
+    "unknownCostAttempts": 0
+  },
+  "publishing": null,
+  "rounds": {
+    "planReview": [
+      {
+        "round": 1,
+        "fixAttempts": 0
+      }
+    ],
+    "codeReview": []
+  },
+  "admission": {
+    "planSha256": "8e94ef4a3521429f10c2d4fa673452fdeaf7bc72769bbbd80debf852166557f4",
+    "way": "review",
+    "round": 1
+  },
+  "phases": [
+    {
+      "phase": 1,
+      "commit": "2fd2ed8301130317d5dd916de7442f72ff24d17e",
+      "fixAttempts": 0,
+      "humanCheck": null
+    },
+    {
+      "phase": 2,
+      "commit": "6c1c7336257e6e38ff3d3f716432f9cef1ca965d",
+      "fixAttempts": 0,
+      "humanCheck": null
+    }
+  ],
+  "stopped": null,
+  "attempts": [
+    {
+      "station": "plan",
+      "phase": null,
+      "round": null,
+      "back": null,
+      "again": 1
+    }
+  ]
+}

@@ -2147,6 +2147,20 @@ ${quoted.join("\n")}
       assert.deepEqual(parseTopicArgs([...args, ...wrong]), { error });
     }
   });
+
+  it("refuses --fixture as an unknown option, before any other option", () => {
+    const args = ["winch-item", "--runs", "1", "--model", "m"];
+    const error = "unknown option --fixture";
+    for (const wrong of [
+      ["--fixture"],
+      ["--fixture", "a"],
+      ["--plan", "a", "--fixture", "b"],
+      ["--fixture", "b", "--plan", "a"],
+      ["--plan", "--fixture", "b"],
+    ]) {
+      assert.deepEqual(parseTopicArgs([...args, ...wrong]), { error });
+    }
+  });
 });
 
 describe("the fixtures of the winch-item trials", () => {
