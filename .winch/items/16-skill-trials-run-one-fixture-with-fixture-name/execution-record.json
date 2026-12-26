@@ -32,7 +32,11 @@
       "humanCheck": null
     }
   ],
-  "stopped": null,
+  "stopped": {
+    "reason": "token-end",
+    "step": "phase",
+    "round": null
+  },
   "attempts": [
     {
       "station": "plan",
