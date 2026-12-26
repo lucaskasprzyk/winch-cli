@@ -1,6 +1,6 @@
 // Tries one step's skill against its fixtures with a real model, outside `npm run check`:
 //
-//   node scripts/skill-trial.ts <skill> --runs <n> --model <model> [--effort <effort>] [--keep]
+//   node scripts/skill-trial.ts <skill> --runs <n> --model <model> [--effort <effort>] [--fixture <name>] [--keep]
 //
 // A fixture is a folder under scripts/skill-trials/<skill>/ that stands for an item at the
 // moment the step starts: `requirements.md` and the other files of the item folder the step
@@ -110,7 +110,7 @@ import {
 } from "../src/steps.ts";
 
 export const USAGE =
-  "usage: node scripts/skill-trial.ts <skill> --runs <n> --model <model> [--effort <effort>] [--keep]";
+  "usage: node scripts/skill-trial.ts <skill> --runs <n> --model <model> [--effort <effort>] [--fixture <name>] [--keep]";
 
 export interface TrialOptions {
   skill: string;
@@ -119,6 +119,8 @@ export interface TrialOptions {
   effort: string | null;
   /** Keeps each run's temporary repository and prints where it is. */
   keep: boolean;
+  /** Runs only the fixture folder of this name; absent, every fixture runs. */
+  fixture?: string;
 }
 
 /** The options from the command line, or the reason they are not usable. */
@@ -130,6 +132,7 @@ export function parseTrialArgs(
   let model: string | null = null;
   let effort: string | null = null;
   let keep = false;
+  let fixture: string | null = null;
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index] ?? "";
     const value = () => {
@@ -149,7 +152,10 @@ export function parseTrialArgs(
         runs = Number(text);
       } else if (arg === "--model") model = value();
       else if (arg === "--effort") effort = value();
-      else if (arg === "--keep") keep = true;
+      else if (arg === "--fixture") {
+        if (fixture !== null) return { error: "--fixture is given twice" };
+        fixture = value();
+      } else if (arg === "--keep") keep = true;
       else if (arg.startsWith("-")) return { error: `unknown option ${arg}` };
       else if (skill === null) skill = arg;
       else return { error: `unexpected argument ${arg}` };
@@ -161,7 +167,14 @@ export function parseTrialArgs(
   if (runs === null) return { error: "--runs is required" };
   if (model === null)
     return { error: "--model is required: there is no default model" };
-  return { skill, runs, model, effort, keep };
+  return {
+    skill,
+    runs,
+    model,
+    effort,
+    keep,
+    ...(fixture === null ? {} : { fixture }),
+  };
 }
 
 export interface TrialIo {
@@ -211,12 +224,22 @@ export async function runTrials(
   ) {
     throw new Error(`no registered step uses the skill ${options.skill}`);
   }
-  const fixtures = readdirSync(context.fixturesDir)
+  const allFixtures = readdirSync(context.fixturesDir)
     .filter((name) => statSync(join(context.fixturesDir, name)).isDirectory())
     .sort();
-  if (fixtures.length === 0) {
+  if (allFixtures.length === 0) {
     throw new Error(`${context.fixturesDir} holds no fixture`);
   }
+  // The name is compared with the folder names and never joined into a path before this check.
+  if (options.fixture !== undefined && !allFixtures.includes(options.fixture)) {
+    throw new Error(
+      `--fixture: ${options.skill} has no fixture ${options.fixture}; it has ${allFixtures.join(", ")}`,
+    );
+  }
+  const fixtures =
+    options.fixture === undefined
+      ? allFixtures
+      : allFixtures.filter((name) => name === options.fixture);
   const profile: Profile = {
     provider: "claude",
     model: options.model,
