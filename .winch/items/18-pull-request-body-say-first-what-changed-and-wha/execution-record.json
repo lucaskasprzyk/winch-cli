@@ -3,18 +3,13 @@
   "version": 4,
   "item": "18",
   "pullRequest": null,
-  "stateComment": null,
+  "stateComment": "8218829759",
   "counters": {
     "attempts": 2,
     "knownCostUsd": 0.2951476,
     "unknownCostAttempts": 0
   },
-  "publishing": {
-    "attempt": "13455800-361c-4bdb-b353-4486b4bf86a6",
-    "step": "plan",
-    "artifact": "plan.md",
-    "sha256": "e0eb9580e65cffc055341e032b118374718fb901608724b0c9cfcc78895e0d43"
-  },
+  "publishing": null,
   "rounds": {
     "planReview": [],
     "codeReview": []
