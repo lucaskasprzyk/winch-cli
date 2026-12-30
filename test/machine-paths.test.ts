@@ -722,7 +722,7 @@ function comments(w: World): string {
 }
 
 describe("winch run without a path of the machine (#95)", () => {
-  it("commits phases/1.md and opens the pull request with the path a check printed from the repository root", async () => {
+  it("commits phases/1.md with the path a check printed from the repository root, made relative, and opens the pull request without it", async () => {
     const w = world();
     const result = await runIn(w);
     assert.equal(result.code, 0, result.stderr);

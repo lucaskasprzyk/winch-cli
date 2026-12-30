@@ -2567,7 +2567,7 @@ describe("the pull request after the last phase (#44)", () => {
     assert.equal(agent.seen().length, 4);
   });
 
-  it("builds the body from the item's files: the end state, a section of proof for each phase, what to look at and what is not checked", async () => {
+  it("builds the body from the item's files: the end state, what to look at, what is not checked and the table of phases", async () => {
     const w = runWorld({
       "package.json": '{ "scripts": { "test": "true" } }\n',
       "test/old.test.ts": "export {};\n",
@@ -2686,10 +2686,29 @@ describe("the pull request after the last phase (#44)", () => {
     assert.equal(text.match(/\| completed \|$/gm)?.length, 4);
     assert.equal(text.match(/\| failed\\: checks-failed \|$/gm)?.length, 1);
     assert.equal(recordOn(w.r).pullRequest?.metricsComment, comments[0]?.id);
-    // The table of `Phases` (#18): one row with a fix attempt, one without.
-    const table = sectionOf(w.host.pulls[0]?.body ?? "", "Phases");
-    assert.match(table, /^\| 1(?:\\: [^|]*)? \| [0-9a-f]{40} \| 1 \| /m);
-    assert.match(table, /^\| 2(?:\\: [^|]*)? \| [0-9a-f]{40} \| 0 \| /m);
+    // The whole body of #18 for two phases, one with a fix attempt and one without.
+    const body = w.host.pulls[0]?.body ?? "";
+    assert.deepEqual(
+      [...body.matchAll(/^#### (.*)$/gm)].map((match) => match[1]),
+      ["End state", "To look at", "Not checked", "Phases"],
+    );
+    const [first, second] = recordOn(w.r).phases;
+    assert.ok(first !== undefined && second !== undefined);
+    assert.ok(
+      sectionOf(body, "Phases").startsWith(
+        [
+          "",
+          "- winch ran the setup's checks after each phase and committed the phase only with every check green.",
+          "- See the listed files for the output of the checks and for how the agent shows each condition; winch does not check the agent's text.",
+          "",
+          "| Phase | Commit | Fix attempts | File |",
+          "| --- | --- | --- | --- |",
+          `| 1\\: Part 1 | ${first.commit} | 1 | ${ITEM_DIR}/phases/1.md |`,
+          `| 2\\: Part 2 | ${second.commit} | 0 | ${ITEM_DIR}/phases/2.md |`,
+        ].join("\n"),
+      ),
+      body,
+    );
   });
 
   for (const [what, arm, opened] of [
