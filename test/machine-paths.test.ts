@@ -1088,6 +1088,7 @@ describe("the check, which does not trust the replacement (#95)", () => {
     assert.ok(!stopped.stderr.includes(later), stopped.stderr);
     assert.ok(shown(comments(w)).includes(named), comments(w));
     assert.ok(!comments(w).includes(later), "the comment names the clone");
+    assertNoPath(w, comments(w), "the comment");
 
     const next = await runIn(w, {}, { cwd: later });
     assert.equal(next.code, 0, next.stderr);
