@@ -129,20 +129,41 @@ describe("the body of the pull request (#44)", () => {
     assert.match(body, /^- package\.json \(changed\)/m);
   });
 
-  it("carries no line of the phase file's checks or conditions, cut or not", () => {
-    const one = input(0);
-    one.phases = one.phases.map((phase) => ({
-      ...phase,
-      text: "# P\n\n## Conditions\n\n- MARKERCONDITION one\n* MARKERCONDITION two\n\n## Checks by winch\n\n- MARKERCHECK one\n* MARKERCHECK two\n",
+  it("carries no line of the phase files' checks or conditions, cut or not", () => {
+    const two = input(0);
+    const [first] = two.phases;
+    assert.ok(first !== undefined);
+    const markers = [1, 2].flatMap((n) => [
+      `MARKER-CONDITION-${n}`,
+      `MARKER-CHECK-${n}`,
+    ]);
+    two.phases = [1, 2].map((n) => ({
+      ...first,
+      phase: n,
+      path: `.winch/items/1-add-a-greeting/phases/${n}.md`,
+      text: `# P\n\n## Conditions\n\n- MARKER-CONDITION-${n}\n\n## Checks by winch\n\n- MARKER-CHECK-${n}\n`,
     }));
-    for (const fits of [
-      () => true,
-      (content: ReturnType<typeof pullRequestContent>) =>
-        Buffer.byteLength(renderMarkdown(content)) <= 1500,
-    ]) {
-      const content = pullRequestContent(one, fits);
-      assert.doesNotMatch(renderMarkdown(content), /MARKER/);
-      assert.doesNotMatch(JSON.stringify(content), /MARKER/);
+    two.plan = planWithEndState(200);
+    const cutNotice =
+      /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/1-add-a-greeting\/plan\.md on winch\/1-add-a-greeting\.$/m;
+    const whole = renderMarkdown(pullRequestContent(two));
+    const limit = Buffer.byteLength(whole) - 1000;
+    for (const [fits, cut] of [
+      [() => true, false],
+      [
+        (content: ReturnType<typeof pullRequestContent>) =>
+          Buffer.byteLength(renderMarkdown(content)) <= limit,
+        true,
+      ],
+    ] as const) {
+      const content = pullRequestContent(two, fits);
+      const body = renderMarkdown(content);
+      for (const marker of markers) {
+        assert.ok(!body.includes(marker), marker);
+        assert.ok(!JSON.stringify(content).includes(marker), marker);
+      }
+      if (cut) assert.match(body, cutNotice);
+      else assert.doesNotMatch(body, cutNotice);
     }
   });
 
