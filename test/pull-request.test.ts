@@ -325,7 +325,7 @@ describe("the order, the End state marker and the table of Phases (#18)", () => 
   it("takes one leading marker off a line of End state and nothing else", () => {
     const one = input(0);
     one.plan =
-      "## End state\n\n- with dash\n* with star\nplain\n  - indented\n-no space\n- - twice\n";
+      "## End state\n\n- with dash\n* with star\nplain\n  - indented\n-no space\n- - twice\n- word  \nplain  \n- \n* \n";
     const [endState] = sectionsOf(one);
     assert.deepEqual(endState?.lines, [
       "with dash",
@@ -334,6 +334,10 @@ describe("the order, the End state marker and the table of Phases (#18)", () => 
       "  - indented",
       "-no space",
       "- twice",
+      "word  ",
+      "plain  ",
+      "",
+      "",
     ]);
   });
 

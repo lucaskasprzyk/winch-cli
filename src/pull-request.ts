@@ -247,8 +247,12 @@ function parts(input: BodyInput): Part[] {
         endState === null
           ? kept([`${planPath} has no "## End state".`])
           : cuttable(
-              // The renderer writes its own list marker: one leading `- ` or `* ` goes.
-              textLines(endState).map((line) => line.replace(/^[-*] /, "")),
+              // The renderer writes its own list marker: one leading `- ` or `* ` goes, and
+              // every other character of the line stays.
+              endState
+                .split(/\r\n|\n|\r/)
+                .filter((line) => line.trim() !== "")
+                .map((line) => line.replace(/^[-*] /, "")),
               "agent",
               planSource,
             ),
