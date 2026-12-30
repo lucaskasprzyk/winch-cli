@@ -1,6 +1,6 @@
 {
   "name": "winch-cli",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Runs agent work steps in fresh processes, each pointed at a skill.",
   "keywords": [
     "cli",
