@@ -14,6 +14,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
 import { type CheckRun, checksText } from "../src/checks.ts";
+import type {
+  CommentContent,
+  Field,
+  Section,
+  Table,
+} from "../src/content/model.ts";
 import { GitHubHost, pullRequestMarkdown } from "../src/host/github.ts";
 import {
   findMachinePaths,
@@ -716,34 +722,35 @@ function comments(w: World): string {
 }
 
 describe("winch run without a path of the machine (#95)", () => {
-  it("commits phases/1.md and opens the pull request with the path a check printed from the repository root", async () => {
+  it("commits phases/1.md with the path a check printed from the repository root, made relative, and opens the pull request without it", async () => {
     const w = world();
     const result = await runIn(w);
     assert.equal(result.code, 0, result.stderr);
     const phase = onOrigin(w.r, `${ITEM_DIR}/phases/1.md`);
-    for (const text of [phase, shown(w.host.pulls[0]?.body)]) {
-      assert.match(
-        text,
-        /(?<!\/)\.venv\/lib\/python3\.13\/site-packages\/rq\/job\.py:888/,
-      );
-      assertNoPath(w, text, "it");
-    }
+    assert.match(
+      phase,
+      /(?<!\/)\.venv\/lib\/python3\.13\/site-packages\/rq\/job\.py:888/,
+    );
+    assertNoPath(w, phase, "it");
+    // The body does not copy the checks of the phase file (#18), so it holds no path of them.
+    const body = shown(w.host.pulls[0]?.body);
+    assert.doesNotMatch(body, /site-packages/);
+    assertNoPath(w, body, "it");
   });
 
   it("replaces a path a test runner printed right after a progress dot", async () => {
     const w = world(WARNS.replace("'  %s", "'.%s"));
     const result = await runIn(w);
     assert.equal(result.code, 0, result.stderr);
-    for (const text of [
-      onOrigin(w.r, `${ITEM_DIR}/phases/1.md`),
-      shown(w.host.pulls[0]?.body),
-    ]) {
-      assert.match(
-        text,
-        /\. \.venv\/lib\/python3\.13\/site-packages\/rq\/job\.py:888/,
-      );
-      assertNoPath(w, text, "it");
-    }
+    const phase = onOrigin(w.r, `${ITEM_DIR}/phases/1.md`);
+    assert.match(
+      phase,
+      /\. \.venv\/lib\/python3\.13\/site-packages\/rq\/job\.py:888/,
+    );
+    assertNoPath(w, phase, "it");
+    const body = shown(w.host.pulls[0]?.body);
+    assert.doesNotMatch(body, /site-packages/);
+    assertNoPath(w, body, "it");
   });
 
   it("replaces both forms of a clone winch was started in through a link", async () => {
@@ -752,16 +759,20 @@ describe("winch run without a path of the machine (#95)", () => {
     symlinkSync(w.r.work, link);
     const result = await runIn(
       w,
-      { phase: [{ conditions: [`- it holds: ${link}/src/a.ts:1`] }] },
+      {
+        plan: [{ phases: 1, endState: `it holds: ${link}/src/a.ts:1` }],
+        phase: [{ conditions: [`- it holds: ${link}/src/a.ts:1`] }],
+      },
       { cwd: link },
     );
     assert.equal(result.code, 0, result.stderr);
-    for (const text of [
-      onOrigin(w.r, `${ITEM_DIR}/phases/1.md`),
-      shown(w.host.pulls[0]?.body),
-    ]) {
-      assert.match(text, /it holds: src\/a\.ts:1$/m);
-      assert.match(text, /(?<!\/)\.venv\/lib\/python3\.13\/\S+:888/);
+    const phase = onOrigin(w.r, `${ITEM_DIR}/phases/1.md`);
+    assert.match(phase, /it holds: src\/a\.ts:1$/m);
+    assert.match(phase, /(?<!\/)\.venv\/lib\/python3\.13\/\S+:888/);
+    // The body holds the plan's End state, not the text of the phase file (#18).
+    const body = shown(w.host.pulls[0]?.body);
+    assert.match(body, /it holds: src\/a\.ts:1$/m);
+    for (const text of [phase, body]) {
       assert.ok(!text.includes(link));
       assertNoPath(w, text, "it");
     }
@@ -807,7 +818,8 @@ describe("winch run without a path of the machine (#95)", () => {
     const pull = w.host.pulls[0];
     const body = shown(pull?.body);
     assert.ok(body.includes(expected("plan")), body);
-    assert.ok(body.includes(expected("phase")), body);
+    // The body does not copy the phase file (#18): the phase's quote is in the file only.
+    assert.ok(!body.includes(expected("phase")), body);
     assertNoPath(w, body, "the pull request's body");
     const written = (pull?.comments ?? []).map(({ body: b }) => shown(b));
     assert.ok(written.some((text) => text.includes(expected("ran"))));
@@ -1021,7 +1033,7 @@ describe("the check, which does not trust the replacement (#95)", () => {
     assert.equal(w.host.pulls.length, 1);
   });
 
-  it("opens no pull request whose body still names the clone, names the line of the item's file, and opens it once the path is replaced", async () => {
+  it("opens the pull request when only a phase file names the clone, since the body does not copy that file (#18)", async () => {
     const w = world("true");
     // A phase's file an earlier winch pushed with a path in it.
     const { "pull-request": _, ...before } = ACTIONS;
@@ -1035,24 +1047,159 @@ describe("the check, which does not trust the replacement (#95)", () => {
     writeFile(join(other, path), text);
     git(other, "commit", "--quiet", "-am", "As an earlier winch wrote it");
     git(other, "push", "--quiet", "origin", BRANCH);
-    const line =
-      1 + text.split("\n").findIndex((l) => l.includes("test/x.test.ts"));
 
-    const stopped = await runIn(w, {}, BYPASSED);
+    const opened = await runIn(w, {}, BYPASSED);
+    assert.equal(opened.code, 0, opened.stderr);
+    assert.equal(w.host.pulls.length, 1);
+    const body = shown(w.host.pulls[0]?.body);
+    assert.doesNotMatch(body, /x\.test\.ts/);
+    assertNoPath(w, body, "the body");
+    // What origin held already is not rewritten.
+    assert.ok(onOrigin(w.r, path).includes(`file://${w.r.work}/test`));
+  });
+
+  it("opens no pull request whose End state still names the clone, names the line of plan.md, and opens it once the path is replaced", async () => {
+    const w = world("true");
+    // A clone made later, outside the home directory: the first run does not know its path.
+    const later = join(mkdtempSync(join(scratch, "later-")), "clone");
+    const { "pull-request": _, ...before } = ACTIONS;
+    const first = await runIn(
+      w,
+      {
+        plan: [
+          { phases: 1, endState: `- at file://${later}/test/x.test.ts:57:3` },
+        ],
+      },
+      { actions: before },
+    );
+    assert.equal(first.code, 1, first.stderr);
+    git(w.r.root, "clone", "--quiet", "--branch", BRANCH, w.r.origin, later);
+    const path = `${ITEM_DIR}/plan.md`;
+    const plan = onOrigin(w.r, path);
+    const line =
+      1 + plan.split("\n").findIndex((l) => l.includes("test/x.test.ts"));
+    assert.ok(line > 1);
+
+    const stopped = await runIn(w, {}, { ...BYPASSED, cwd: later });
     assert.equal(stopped.code, 1);
     assert.equal(w.host.pulls.length, 0);
     const named = `${path}:${line} holds the path of this clone (not repeated here)`;
     assert.ok(stopped.stderr.includes(named), stopped.stderr);
+    assert.ok(!stopped.stderr.includes(later), stopped.stderr);
     assert.ok(shown(comments(w)).includes(named), comments(w));
+    assert.ok(!comments(w).includes(later), "the comment names the clone");
     assertNoPath(w, comments(w), "the comment");
 
-    const next = await runIn(w);
+    const next = await runIn(w, {}, { cwd: later });
     assert.equal(next.code, 0, next.stderr);
+    assert.equal(w.host.pulls.length, 1);
     const body = shown(w.host.pulls[0]?.body);
-    assert.match(body, /^- - at test\/x\.test\.ts:57:3$/m);
-    assertNoPath(w, body, "the body");
+    assert.match(body, /^- at test\/x\.test\.ts:57:3$/m);
+    assert.ok(!body.includes(later), "the body names the clone");
     // What origin held already is not rewritten.
-    assert.ok(onOrigin(w.r, path).includes(`file://${w.r.work}/test`));
+    assert.equal(onOrigin(w.r, path), plan);
+  });
+
+  it("opens no pull request whose table of phases names the clone through a phase's title, and opens it once the title is clean (#18)", async () => {
+    const w = world("true");
+    const later = join(mkdtempSync(join(scratch, "later-")), "clone");
+    // The `1-` before the path keeps the replacement from seeing it in plan.md; the title drops it.
+    const heading = `-${later}/test/x.test.ts:57:3`;
+    const { "pull-request": _, ...before } = ACTIONS;
+    const first = await runIn(
+      w,
+      { plan: [{ phases: 1, headings: { 1: heading } }] },
+      { actions: before },
+    );
+    assert.equal(first.code, 1, first.stderr);
+    git(w.r.root, "clone", "--quiet", "--branch", BRANCH, w.r.origin, later);
+
+    const stopped = await runIn(w, {}, { cwd: later });
+    assert.equal(stopped.code, 1, stopped.stderr);
+    assert.equal(w.host.pulls.length, 0);
+    const named =
+      "the body's section 4, table row 1, column 1, holds one (not repeated here)";
+    assert.ok(stopped.stderr.includes(named), stopped.stderr);
+    assert.ok(!stopped.stderr.includes(later), stopped.stderr);
+    assert.ok(shown(comments(w)).includes(named), comments(w));
+    assert.ok(!comments(w).includes(later), "the comment names the clone");
+
+    const path = join(later, ITEM_DIR, "plan.md");
+    writeFile(
+      path,
+      readFileSync(path, "utf8").replace(
+        `## Phase 1${heading}`,
+        "## Phase 1 — Part 1",
+      ),
+    );
+    git(later, "commit", "--quiet", "-am", "Take the path out of the title");
+    git(later, "push", "--quiet", "origin", BRANCH);
+    const next = await runIn(w, {}, { cwd: later });
+    assert.equal(next.code, 0, next.stderr);
+    assert.equal(w.host.pulls.length, 1);
+    const body = shown(w.host.pulls[0]?.body);
+    assert.match(body, /^\| 1: Part 1 \|/m);
+    assert.ok(!body.includes(later), "the body names the clone");
+  });
+
+  it("looks at every string of the content it is about to send (#18)", () => {
+    const input = { itemDir: ITEM_DIR, plan: "# Plan\n", phases: [] };
+    // Every property of the model, the optional ones too: one added later has to be filled here.
+    const field: Required<Field> = { name: "Item", value: "1" };
+    const table: Required<Table> = {
+      columns: ["Phase", "File"],
+      rows: [["1", "phases/1.md"]],
+    };
+    const section: Required<Section> = {
+      heading: "Phases",
+      lines: ["ok"],
+      table,
+      collapsed: false,
+    };
+    const template: Required<CommentContent> = {
+      title: "t",
+      fields: [field],
+      sections: [{ heading: "End state", lines: [] }, section],
+    };
+    const leaves = (value: unknown, at: string[] = []): string[][] =>
+      typeof value === "string"
+        ? [at]
+        : typeof value === "object" && value !== null
+          ? Object.entries(value).flatMap(([key, inner]) =>
+              leaves(inner, [...at, key]),
+            )
+          : [];
+    const found = Object.fromEntries(
+      leaves(template).map((at) => {
+        const body = structuredClone(template);
+        let holder = body as unknown as Record<string, unknown>;
+        for (const key of at.slice(0, -1)) {
+          holder = holder[key] as Record<string, unknown>;
+        }
+        holder[at.at(-1) as string] = "see /Users/al/x";
+        return [at.join("."), machinePathsInBody(body, input, AL)];
+      }),
+    );
+    assert.deepEqual(found, {
+      title: ["the body's title holds one"],
+      "fields.0.name": ["the body's field 1 holds one"],
+      "fields.0.value": ["the body's field 1 holds one"],
+      "sections.0.heading": ["the heading of the body's section 1 holds one"],
+      "sections.1.heading": ["the heading of the body's section 2 holds one"],
+      "sections.1.lines.0": ["the body's section 2, line 1, holds one"],
+      "sections.1.table.columns.0": [
+        "the body's section 2, table column 1, holds one",
+      ],
+      "sections.1.table.columns.1": [
+        "the body's section 2, table column 2, holds one",
+      ],
+      "sections.1.table.rows.0.0": [
+        "the body's section 2, table row 1, column 1, holds one",
+      ],
+      "sections.1.table.rows.0.1": [
+        "the body's section 2, table row 1, column 2, holds one",
+      ],
+    });
   });
 
   it("names the place in the body when no line of the item's files is the source", () => {
@@ -1451,7 +1598,12 @@ describe("the check, which does not trust the replacement (#95)", () => {
       `/mnt/node@22${w.r.root}/x`,
     ];
     const result = await runIn(w, {
-      phase: [{ conditions: left.map((text) => `- it holds: ${text}`) }],
+      plan: [
+        {
+          phases: 1,
+          endState: left.map((text) => `- it holds: ${text}`).join("\n"),
+        },
+      ],
     });
     assert.equal(result.code, 0, result.stderr);
     assert.equal(tracker.sent.length, 1);

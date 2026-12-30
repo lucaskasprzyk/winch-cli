@@ -103,8 +103,8 @@ const readItem: RecordedExchange = {
   response: answer("issue"),
 };
 
-/** Lines of a phase's `## Conditions` that would close other items if nothing stopped them. */
-const CLOSING_CONDITIONS = [
+/** Lines of the plan's `## End state` that would close other items if nothing stopped them. */
+const CLOSING_LINES = [
   "- Fixes #3, as the test shows — `npm test` → exit 0 → pass",
   "- closes: acme/other#4 — Resolved https://github.com/acme/widgets/issues/5 — fixed GH-6 → pass",
   ...WITHOUT_SPACE.map((form) => `- ${form} → pass`),
@@ -155,8 +155,16 @@ function pullRequestRun(): RecordedExchange[] {
           assert.equal(sent.base, "main");
           const text = bodyOf(sent);
           assert.match(text, /^### Run one step\n\n- \*\*Item:\*\* 6$/m);
-          assert.match(text, /^#### Phase 1\\: Part 1$/m);
-          assert.match(text, /^#### Phase 2\\: Part 2$/m);
+          assert.match(text, /^#### Phases$/m);
+          for (const phase of [1, 2]) {
+            assert.match(
+              text,
+              new RegExp(
+                `^\\| ${phase}\\\\: Part ${phase} \\| [0-9a-f]{40} \\| 0 \\| ${FOLDER_6.replaceAll(".", "\\.")}/phases/${phase}\\.md \\|$`,
+                "m",
+              ),
+            );
+          }
           assert.match(text, /^- package\.json \(changed\)\\: /m);
           // The agent's keywords stay to be read, and close nothing.
           assert.match(text, /"Fixes" \\#3/);
@@ -299,12 +307,12 @@ describe("publishing on recorded GitHub answers (criterion 3 of #6; the pull req
     const tracker = trackerOf6();
     const agent = runAgent(scratch, {
       ...TWO_PHASES,
+      plan: [{ phases: 2, endState: CLOSING_LINES.join("\n") }],
       phase: [
         {
           files: {
             "package.json": '{ "scripts": { "test": "node --test" } }\n',
           },
-          conditions: CLOSING_CONDITIONS,
         },
         {},
       ],
@@ -2559,7 +2567,7 @@ describe("the pull request after the last phase (#44)", () => {
     assert.equal(agent.seen().length, 4);
   });
 
-  it("builds the body from the item's files: the end state, a section of proof for each phase, what to look at and what is not checked", async () => {
+  it("builds the body from the item's files: the end state, what to look at, what is not checked and the table of phases", async () => {
     const w = runWorld({
       "package.json": '{ "scripts": { "test": "true" } }\n',
       "test/old.test.ts": "export {};\n",
@@ -2610,30 +2618,8 @@ describe("the pull request after the last phase (#44)", () => {
     assert.match(body, /^### Add a greeting$/m);
     assert.match(body, /^- \*\*Phases:\*\* 2$/m);
     assert.match(body, /^#### End state\n\n- The item is done\.$/m);
-    for (const entry of record.phases) {
-      const section = sectionOf(
-        body,
-        `Phase ${entry.phase}\\: Part ${entry.phase}`,
-      );
-      assert.match(section, new RegExp(`^- Commit\\\\: ${entry.commit}$`, "m"));
-      assert.match(
-        section,
-        new RegExp(
-          `^- File\\\\: ${ITEM_DIR.replaceAll(".", "\\.")}/phases/${entry.phase}\\.md$`,
-          "m",
-        ),
-      );
-      assert.match(
-        section,
-        /^- \\\| \\`test \\! -e red\.txt\\` \\\| exit 0 \\\|/m,
-      );
-      assert.match(section, /^- Checks by winch, its own run after the agent/m);
-      assert.match(section, /^- Conditions, as the agent wrote them/m);
-    }
-    assert.match(
-      sectionOf(body, "Phase 1\\: Part 1"),
-      /^- \\#\\#\\# \\\[C1\\\] part 1 is there\n- \\- Check\\: \\`npm test\\`, exit 0\n- \\- Result\\: pass$/m,
-    );
+    // The body does not copy the text of the phase files (answer A of #18).
+    assert.doesNotMatch(body, /part 1 is there|test \\! -e red/);
     const look = sectionOf(body, "To look at");
     assert.match(
       look,
@@ -2652,17 +2638,30 @@ describe("the pull request after the last phase (#44)", () => {
       sectionOf(body, "Not checked"),
       /^- Phase 1\\: part 1 shows on the page \(check\\: agent-product\\: no step looks at a running product yet\)$/m,
     );
-    // The sections in the issue's order; the tracker adds the closing link after the last.
+    // The sections in the order of #18; the tracker adds the closing link after the last.
     assert.deepEqual(
       [...body.matchAll(/^#### (.*)$/gm)].map((match) => match[1]),
-      [
-        "End state",
-        "Phase 1\\: Part 1",
-        "Phase 2\\: Part 2",
-        "To look at",
-        "Not checked",
-      ],
+      ["End state", "To look at", "Not checked", "Phases"],
     );
+    // `Phases` opens with winch's two lines, then a table with a row for each phase.
+    const table = sectionOf(body, "Phases");
+    assert.match(
+      table,
+      /^- winch ran the setup's checks after each phase and committed the phase only with every check green\.\n- See the listed files for the output of the checks and for how the agent shows each condition; winch does not check the agent's text\.\n/m,
+    );
+    assert.match(
+      table,
+      /\| Phase \| Commit \| Fix attempts \| File \|\n\| --- \| --- \| --- \| --- \|\n/,
+    );
+    for (const entry of record.phases) {
+      assert.match(
+        table,
+        new RegExp(
+          `^\\| ${entry.phase}\\\\: Part ${entry.phase} \\| ${entry.commit} \\| ${entry.fixAttempts} \\| ${ITEM_DIR.replaceAll(".", "\\.")}/phases/${entry.phase}\\.md \\|$`,
+          "m",
+        ),
+      );
+    }
   });
 
   it("writes the metrics comment when it opens the pull request, with every attempt of plan, plan-review and the phases", async () => {
@@ -2687,6 +2686,29 @@ describe("the pull request after the last phase (#44)", () => {
     assert.equal(text.match(/\| completed \|$/gm)?.length, 4);
     assert.equal(text.match(/\| failed\\: checks-failed \|$/gm)?.length, 1);
     assert.equal(recordOn(w.r).pullRequest?.metricsComment, comments[0]?.id);
+    // The whole body of #18 for two phases, one with a fix attempt and one without.
+    const body = w.host.pulls[0]?.body ?? "";
+    assert.deepEqual(
+      [...body.matchAll(/^#### (.*)$/gm)].map((match) => match[1]),
+      ["End state", "To look at", "Not checked", "Phases"],
+    );
+    const [first, second] = recordOn(w.r).phases;
+    assert.ok(first !== undefined && second !== undefined);
+    assert.ok(
+      sectionOf(body, "Phases").startsWith(
+        [
+          "",
+          "- winch ran the setup's checks after each phase and committed the phase only with every check green.",
+          "- See the listed files for the output of the checks and for how the agent shows each condition; winch does not check the agent's text.",
+          "",
+          "| Phase | Commit | Fix attempts | File |",
+          "| --- | --- | --- | --- |",
+          `| 1\\: Part 1 | ${first.commit} | 1 | ${ITEM_DIR}/phases/1.md |`,
+          `| 2\\: Part 2 | ${second.commit} | 0 | ${ITEM_DIR}/phases/2.md |`,
+        ].join("\n"),
+      ),
+      body,
+    );
   });
 
   for (const [what, arm, opened] of [
@@ -2896,29 +2918,32 @@ describe("the pull request after the last phase (#44)", () => {
     const long = Array.from(
       { length: 400 },
       (_, n) => `- line ${n} of what the agent wrote`,
-    );
+    ).join("\n");
     const agent = runAgent(scratch, {
       ...TWO_PHASES,
-      phase: [{ conditions: long, files: { "package.json": PACKAGE } }, {}],
+      plan: [{ phases: 2, endState: long }],
+      phase: [{ files: { "package.json": PACKAGE } }, {}],
     });
     const one = await runOf(w, agent);
     assert.match(one.stderr, AT_REVIEW);
     const body = w.host.pulls[0]?.body ?? "";
     assert.ok(Buffer.byteLength(body) <= 6000, String(Buffer.byteLength(body)));
-    const phase1 = sectionOf(body, "Phase 1\\: Part 1");
-    assert.match(phase1, /line 0 of what the agent wrote/);
-    assert.doesNotMatch(phase1, /line 399 of/);
+    const endState = sectionOf(body, "End state");
+    assert.match(endState, /line 0 of what the agent wrote/);
+    assert.doesNotMatch(endState, /line 399 of/);
     assert.match(
-      phase1,
-      /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/1-add-a-greeting\/phases\/1\.md on winch\/1-add-a-greeting\.$/m,
+      endState,
+      /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/1-add-a-greeting\/plan\.md on winch\/1-add-a-greeting\.$/m,
     );
     // What winch says of its own is never cut, nor what nothing needed to cut.
-    assert.match(phase1, /^- Commit\\: [0-9a-f]{40}$/m);
+    assert.match(
+      sectionOf(body, "Phases"),
+      /^\| 1\\: Part 1 \| [0-9a-f]{40} \|/m,
+    );
     assert.match(
       sectionOf(body, "To look at"),
       /^- package\.json \(changed\)/m,
     );
-    assert.doesNotMatch(sectionOf(body, "Phase 2\\: Part 2"), /Cut here/);
   });
 });
 

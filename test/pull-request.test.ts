@@ -61,7 +61,7 @@ describe("the files that decide what the checks do (#44)", () => {
   }
 });
 
-function input(lines: number, checks = ""): BodyInput {
+function input(lines: number): BodyInput {
   return {
     item: {
       ref: "1",
@@ -82,7 +82,7 @@ function input(lines: number, checks = ""): BodyInput {
         commit: "a".repeat(40),
         fixAttempts: 1,
         path: ".winch/items/1-add-a-greeting/phases/1.md",
-        text: `# Phase 1\n\n## Conditions\n\n${Array.from({ length: lines }, (_, n) => `- condition ${n}`).join("\n")}\n\n## Stop\n\nnone\n\n## Checks by winch\n\n| Command | Result | Time |\n${checks}`,
+        text: `# Phase 1\n\n## Conditions\n\n${Array.from({ length: lines }, (_, n) => `- condition ${n}`).join("\n")}\n\n## Stop\n\nnone\n\n## Checks by winch\n\n| Command | Result | Time |\n`,
       },
     ],
     changed: [{ change: "changed", path: "package.json" }],
@@ -92,30 +92,81 @@ function input(lines: number, checks = ""): BodyInput {
   };
 }
 
+/** A plan whose `## End state` is `lines` lines long, each `- state line <n>`. */
+function planWithEndState(lines: number): string {
+  const entries = Array.from({ length: lines }, (_, n) => `- state line ${n}`);
+  return `# Plan\n\n## End state\n\n${entries.join("\n")}\n\n## Phase 1 — Greet\n\nIntent: greet.\n`;
+}
+
 describe("the body of the pull request (#44)", () => {
-  it("is built whole when it fits, with the fix attempts of a phase and nothing cut", () => {
+  it("is built whole when it fits, with the table of Phases and nothing cut", () => {
     const body = renderMarkdown(pullRequestContent(input(3)));
-    assert.match(body, /^- Fix attempts after red checks\\: 1$/m);
-    assert.match(body, /^- \\- condition 2$/m);
+    assert.match(
+      body,
+      /^\| 1\\: Greet \| a{40} \| 1 \| \.winch\/items\/1-add-a-greeting\/phases\/1\.md \|$/m,
+    );
+    assert.doesNotMatch(body, /condition 2/);
     assert.doesNotMatch(body, /Cut here/);
   });
 
   it("halves the longest text from the end until it fits, keeping winch's own lines", () => {
     const limit = 2500;
+    const long = input(0);
+    long.plan = planWithEndState(500);
     const content = pullRequestContent(
-      input(500),
+      long,
       (body) => Buffer.byteLength(renderMarkdown(body)) <= limit,
     );
     const body = renderMarkdown(content);
     assert.ok(Buffer.byteLength(body) <= limit);
-    assert.match(body, /^- Commit\\: a{40}$/m);
-    assert.match(body, /^- \\- condition 0$/m);
-    assert.doesNotMatch(body, /condition 499/);
+    assert.match(body, /^\| 1\\: Greet \| a{40} \| 1 \|/m);
+    assert.match(body, /^- state line 0$/m);
+    assert.doesNotMatch(body, /state line 499/);
     assert.match(
       body,
-      /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/1-add-a-greeting\/phases\/1\.md on winch\/1-add-a-greeting\.$/m,
+      /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/1-add-a-greeting\/plan\.md on winch\/1-add-a-greeting\.$/m,
     );
     assert.match(body, /^- package\.json \(changed\)/m);
+  });
+
+  it("carries no line of the phase files' checks or conditions, cut or not", () => {
+    const two = input(0);
+    const [first] = two.phases;
+    assert.ok(first !== undefined);
+    const markers = [1, 2].flatMap((n) => [
+      `MARKER-CONDITION-${n}`,
+      `MARKER-CHECK-${n}`,
+    ]);
+    two.phases = [1, 2].map((n) => ({
+      ...first,
+      phase: n,
+      path: `.winch/items/1-add-a-greeting/phases/${n}.md`,
+      text: `# P\n\n## Conditions\n\n- MARKER-CONDITION-${n}\n\n## Checks by winch\n\n- MARKER-CHECK-${n}\n`,
+    }));
+    two.plan = planWithEndState(200);
+    const cutNotice =
+      /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/1-add-a-greeting\/plan\.md on winch\/1-add-a-greeting\.$/m;
+    const whole = renderMarkdown(pullRequestContent(two));
+    const limit = Buffer.byteLength(whole) - 1000;
+    for (const [fits, cut] of [
+      [() => true, false],
+      [
+        (content: ReturnType<typeof pullRequestContent>) =>
+          Buffer.byteLength(renderMarkdown(content)) <= limit,
+        true,
+      ],
+    ] as const) {
+      const content = pullRequestContent(two, fits);
+      const body = renderMarkdown(content);
+      assert.doesNotMatch(body, /MARKER/);
+      assert.doesNotMatch(JSON.stringify(content), /MARKER/);
+      for (const marker of markers) {
+        assert.ok(!body.includes(marker), marker);
+        assert.ok(!JSON.stringify(content).includes(marker), marker);
+      }
+      if (cut) assert.match(body, cutNotice);
+      else assert.doesNotMatch(body, cutNotice);
+    }
   });
 
   it("halves a single long line too", () => {
@@ -133,14 +184,12 @@ describe("the body of the pull request (#44)", () => {
 
   describe("what the cut takes first", () => {
     /**
-     * A branch that changes 300 tests and a package.json, a plan with a condition a person
-     * checks, a phase with 100 lines of conditions and winch's table of three checks.
+     * A branch that changes 300 tests and a package.json, a plan with 100 lines of End state and
+     * a condition a person checks.
      */
     function large(): BodyInput {
-      const big = input(
-        100,
-        "| `npm test` | exit 0 | 1.0 s |\n| `npm run lint` | exit 0 | 0.5 s |\n| `true` | exit 0 | 0.0 s |\n",
-      );
+      const big = input(0);
+      big.plan = planWithEndState(100);
       big.changed = [
         ...Array.from({ length: 300 }, (_, n) => ({
           change: "changed",
@@ -169,33 +218,29 @@ describe("the body of the pull request (#44)", () => {
         /^- Phase 1\\: the greeting reads well \(check\\: human/m,
       );
       assert.match(body, /^- package\.json \(changed\)/m);
-      assert.match(
-        body,
-        /^- \\\| \\`npm run lint\\` \\\| exit 0 \\\| 0\.5 s \\\|$/m,
-      );
-      assert.match(body, /^- Checks by winch, its own run after the agent/m);
-      assert.match(body, /^- Conditions, as the agent wrote them/m);
-      assert.match(body, /^- Commit\\: a{40}$/m);
+      assert.match(body, /^\| 1\\: Greet \| a{40} \| 1 \|/m);
+      assert.match(body, /^- winch ran the setup's checks after each phase/m);
     }
 
-    it("cuts the agent's conditions before the list of changed files and winch's checks", () => {
+    it("cuts End state before the list of changed files", () => {
       const whole = Buffer.byteLength(
         renderMarkdown(pullRequestContent(large())),
       );
-      const body = cutTo(whole - 500);
+      const body = cutTo(whole - 300);
       kept(body);
-      assert.doesNotMatch(body, /condition 99$/m);
+      assert.match(body, /^- state line 0$/m);
+      assert.doesNotMatch(body, /state line 99$/m);
       assert.match(body, /^- test\/case-299\.test\.ts \(changed\)/m);
       assert.match(
         body,
-        /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/1-add-a-greeting\/phases\/1\.md on winch\/1-add-a-greeting\.$/m,
+        /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/1-add-a-greeting\/plan\.md on winch\/1-add-a-greeting\.$/m,
       );
     });
 
-    it("then cuts the changed tests, and keeps package.json, the condition for a person and winch's checks", () => {
-      const body = cutTo(6000);
+    it("then cuts the changed tests, and keeps package.json and the condition for a person", () => {
+      const body = cutTo(3000);
       kept(body);
-      assert.doesNotMatch(body, /condition \d/);
+      assert.doesNotMatch(body, /state line \d/);
       assert.doesNotMatch(body, /case-299/);
       assert.match(
         body,
@@ -220,12 +265,8 @@ describe("the body of the pull request (#44)", () => {
         body,
         /^- Phase 1\\: the greeting reads well \(check\\: human/m,
       );
-      assert.match(body, /^- Commit\\: a{40}$/m);
-      assert.match(body, /^- Checks by winch, its own run after the agent/m);
-      assert.doesNotMatch(
-        body,
-        /condition \d|case-\d|package\.json|npm run lint/,
-      );
+      assert.match(body, /^\| 1\\: Greet \| a{40} \| 1 \|/m);
+      assert.doesNotMatch(body, /state line \d|case-\d|package\.json/);
       assert.match(
         body,
         /^- Cut here to fit the host's limit for a body; the whole text is in the output of git diff --name-status --no-renames main\.\.\.winch\/1-add-a-greeting\.$/m,
@@ -233,8 +274,9 @@ describe("the body of the pull request (#44)", () => {
     });
   });
 
-  it("reaches GitHub with winch's own branch, File: and cut lines as they are when the item's slug holds a keyword and a digit", () => {
-    const fix = input(400);
+  it("reaches GitHub with winch's own branch, the File column and the cut line as they are when the item's slug holds a keyword and a digit", () => {
+    const fix = input(0);
+    fix.plan = planWithEndState(400);
     fix.branch = "winch/7-fix-2-bugs";
     fix.itemDir = ".winch/items/7-fix-2-bugs";
     const [phase] = fix.phases;
@@ -247,13 +289,10 @@ describe("the body of the pull request (#44)", () => {
     );
     const body = pullRequestMarkdown(content);
     assert.match(body, /^- \*\*Branch:\*\* winch\/7-fix-2-bugs$/m);
+    assert.match(body, /\| \.winch\/items\/7-fix-2-bugs\/phases\/1\.md \|$/m);
     assert.match(
       body,
-      /^- File\\: \.winch\/items\/7-fix-2-bugs\/phases\/1\.md$/m,
-    );
-    assert.match(
-      body,
-      /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/7-fix-2-bugs\/phases\/1\.md on winch\/7-fix-2-bugs\.$/m,
+      /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/7-fix-2-bugs\/plan\.md on winch\/7-fix-2-bugs\.$/m,
     );
     assert.doesNotMatch(body, /"fix"/);
   });
@@ -277,6 +316,161 @@ describe("the body of the pull request (#44)", () => {
     assert.throws(
       () => pullRequestContent(input(3), () => false),
       /does not fit the host's limit even with all text from the item's files cut/,
+    );
+  });
+});
+
+describe("the order, the End state marker and the table of Phases (#18)", () => {
+  const INTRO = [
+    "winch ran the setup's checks after each phase and committed the phase only with every check green.",
+    "See the listed files for the output of the checks and for how the agent shows each condition; winch does not check the agent's text.",
+  ];
+  const DIR = ".winch/items/1-add-a-greeting";
+  const WHOLE = "# Phase\n\n## Conditions\n\n- c\n\n## Checks by winch\n\nx\n";
+
+  function sectionsOf(one: BodyInput) {
+    return pullRequestContent(one).sections;
+  }
+
+  function phases(one: BodyInput) {
+    const section = sectionsOf(one).find((s) => s.heading === "Phases");
+    assert.ok(section !== undefined, "no section Phases");
+    return section;
+  }
+
+  it("keeps the order End state, To look at, Not checked, Phases", () => {
+    assert.deepEqual(
+      sectionsOf(input(1)).map((section) => section.heading),
+      ["End state", "To look at", "Not checked", "Phases"],
+    );
+  });
+
+  it("takes one leading marker off a line of End state and nothing else", () => {
+    const one = input(0);
+    one.plan =
+      "## End state\n\n- with dash\n* with star\nplain\n  - indented\n-no space\n- - twice\n- word  \nplain  \n- \n* \n";
+    const [endState] = sectionsOf(one);
+    assert.deepEqual(endState?.lines, [
+      "with dash",
+      "with star",
+      "plain",
+      "  - indented",
+      "-no space",
+      "- twice",
+      "word  ",
+      "plain  ",
+      "",
+      "",
+    ]);
+  });
+
+  it("opens Phases with the two lines and a table with a row for each phase", () => {
+    const two = input(1);
+    const [first] = two.phases;
+    assert.ok(first !== undefined);
+    two.phases = [
+      first,
+      {
+        phase: 2,
+        title: "Wave",
+        commit: "b".repeat(40),
+        fixAttempts: 0,
+        path: `${DIR}/phases/2.md`,
+        text: WHOLE,
+      },
+    ];
+    const section = phases(two);
+    assert.deepEqual(section.lines, INTRO);
+    assert.deepEqual(section.table, {
+      columns: ["Phase", "Commit", "Fix attempts", "File"],
+      rows: [
+        ["1: Greet", "a".repeat(40), "1", `${DIR}/phases/1.md`],
+        ["2: Wave", "b".repeat(40), "0", `${DIR}/phases/2.md`],
+      ],
+    });
+  });
+
+  it("gives a phase without a title the number alone", () => {
+    for (const title of [null, ""]) {
+      const one = input(1);
+      one.phases = one.phases.map((phase) => ({ ...phase, title }));
+      assert.equal(phases(one).table?.rows[0]?.[0], "1");
+    }
+  });
+
+  for (const [what, text, sentences] of [
+    [
+      "a file that is not on the branch",
+      null,
+      [`${DIR}/phases/1.md is not on winch/1-add-a-greeting.`],
+    ],
+    [
+      "a file without Checks by winch",
+      "# P\n\n## Conditions\n\n- c\n",
+      [`${DIR}/phases/1.md has no "## Checks by winch".`],
+    ],
+    [
+      "a file without Conditions",
+      "# P\n\n## Checks by winch\n\nx\n",
+      [`${DIR}/phases/1.md has no "## Conditions".`],
+    ],
+    [
+      "a file without either",
+      "# P\n",
+      [
+        `${DIR}/phases/1.md has no "## Checks by winch".`,
+        `${DIR}/phases/1.md has no "## Conditions".`,
+      ],
+    ],
+  ] as const) {
+    it(`keeps the row of ${what} and says so above the table`, () => {
+      const one = input(1);
+      one.phases = one.phases.map((phase) => ({ ...phase, text }));
+      const section = phases(one);
+      assert.deepEqual(section.lines, [...INTRO, ...sentences]);
+      assert.equal(section.table?.rows.length, 1);
+      assert.equal(section.table?.rows[0]?.[3], `${DIR}/phases/1.md`);
+    });
+  }
+
+  it("renders the whole body of an item of two phases as phases/3.md quotes it", () => {
+    const two = input(1);
+    two.plan =
+      "# Plan\n\n## End state\n\n- The greeting is there.\n* It is polite.\n\n## Phase 1 — Greet\n\nIntent: greet.\n";
+    const [first] = two.phases;
+    assert.ok(first !== undefined);
+    two.phases = [
+      { ...first, text: WHOLE },
+      {
+        phase: 2,
+        title: "Wave",
+        commit: "b".repeat(40),
+        fixAttempts: 0,
+        path: `${DIR}/phases/2.md`,
+        text: WHOLE,
+      },
+    ];
+    two.human = ["phase 2: the wording suits the users"];
+    assert.equal(
+      renderMarkdown(pullRequestContent(two)),
+      `${[
+        "### Add a greeting",
+        "- **Item:** 1\n- **Branch:** winch/1-add-a-greeting\n- **Base:** main\n- **Phases:** 2",
+        "#### End state",
+        "- The greeting is there.\n- It is polite.",
+        "#### To look at",
+        "- package.json (changed)\\: its scripts and dependencies decide what the npm commands run\n- Phase 2\\: the wording suits the users (check\\: human\\: a person checks it; winch does not record that a person did)",
+        "#### Not checked",
+        "- Nothing\\: the plan marks no condition check\\: agent-product, the only kind no step checks yet.",
+        "#### Phases",
+        `- ${INTRO[0]}\n- ${INTRO[1]}`,
+        [
+          "| Phase | Commit | Fix attempts | File |",
+          "| --- | --- | --- | --- |",
+          `| 1\\: Greet | ${"a".repeat(40)} | 1 | ${DIR}/phases/1.md |`,
+          `| 2\\: Wave | ${"b".repeat(40)} | 0 | ${DIR}/phases/2.md |`,
+        ].join("\n"),
+      ].join("\n\n")}\n`,
     );
   });
 });

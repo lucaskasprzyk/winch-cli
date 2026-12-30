@@ -1,0 +1,55 @@
+{
+  "format": "winch-execution-record",
+  "version": 4,
+  "item": "18",
+  "pullRequest": {
+    "id": "19",
+    "url": "https://github.com/lucaskasprzyk/winch-cli/pull/19",
+    "metricsComment": "8220839534",
+    "openedEvent": "8220837770",
+    "reviewComments": []
+  },
+  "stateComment": "8218829759",
+  "counters": {
+    "attempts": 6,
+    "knownCostUsd": 3.204798,
+    "unknownCostAttempts": 0
+  },
+  "publishing": null,
+  "rounds": {
+    "planReview": [
+      {
+        "round": 1,
+        "fixAttempts": 0
+      }
+    ],
+    "codeReview": []
+  },
+  "admission": {
+    "planSha256": "e0eb9580e65cffc055341e032b118374718fb901608724b0c9cfcc78895e0d43",
+    "way": "review",
+    "round": 1
+  },
+  "phases": [
+    {
+      "phase": 1,
+      "commit": "c1d9ce4fb84f2e4c69896dd55e52e2de4db6b56d",
+      "fixAttempts": 0,
+      "humanCheck": null
+    },
+    {
+      "phase": 2,
+      "commit": "5f071b2268339bb12a91bb55dab4487854025b34",
+      "fixAttempts": 0,
+      "humanCheck": null
+    },
+    {
+      "phase": 3,
+      "commit": "18ffbfafa27c2e89caeded9dfe9481824415e8fd",
+      "fixAttempts": 0,
+      "humanCheck": null
+    }
+  ],
+  "stopped": null,
+  "attempts": []
+}

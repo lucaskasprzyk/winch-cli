@@ -2250,19 +2250,21 @@ the run is"), `winch run` runs `openPullRequest()` of `src/pull-request.ts`, an 
 The body, in this order:
 
 - the item's title, and the item, the branch, the base and the number of phases as fields;
-- `End state`: the lines of `## End state` of `plan.md`;
-- one section of proof for each phase, `Phase <n>: <title>` with the title of the plan's `## Phase <n>`: the commit
-  the record holds for the phase, its file `phases/<n>.md`, the fix attempts after red checks when there were any,
-  then the lines of winch's `## Checks by winch` and then the lines of the agent's `## Conditions`, each line one
-  entry and each part introduced by a line that says whose it is. winch checks none of the agent's text: a condition
-  proved by reading has no command and shows as the agent wrote it (`Read: <path>, lines …`), and a condition left to
-  winch's checks shows the agent's line naming the check, with its result in winch's table above;
+- `End state`: the lines of `## End state` of `plan.md`, a line that starts with `- ` or `* ` without that one
+  marker, since the renderer writes its own;
 - `To look at`: first every submodule the item branch changes, hidden by `ignore` or not, as `<path> (<change>): a
   submodule: the diff shows which commit it names, not what that commit holds` (#186), also when its path looks like a
   test; then the changed files that decide what the checks do, each with its change (added, changed, deleted, type
   changed) and why winch lists it, then each condition the plan marks `check: human`, which a person checks and winch
   does not record as checked;
-- `Not checked`: each condition the plan marks `check: agent-product`.
+- `Not checked`: each condition the plan marks `check: agent-product`;
+- `Phases`, last: two lines (winch ran the setup's checks after each phase and committed the phase only with every
+  check green; the listed files hold the output of the checks and the agent's proof, which winch does not check), a
+  sentence for each phase file that is not on the branch or lacks `## Checks by winch` or `## Conditions`, naming the
+  file, and a table with one row for each phase, in order: `Phase` (`<n>: <title>` with the title of the plan's
+  `## Phase <n>`, or `<n>`), `Commit` (the full sha the record holds), `Fix attempts` (after red checks, `0` included)
+  and `File` (`phases/<n>.md`). The body copies no text of the phase files: whoever wants the output of the checks or
+  the agent's conditions opens the file the table names.
 
 **Which files decide what the checks do.** The phases may change them (#41) and winch does not block that; the list
 puts them in front of whoever reviews and merges. winch recognises them by their path alone, reading none of them,
@@ -2296,8 +2298,9 @@ are read from `plan.md`, which was reviewed and admitted, not from the agent's p
 stands under "To look at", since a person is asked to check it. When the plan marks none, the section says so in one
 line.
 
-**What a line of an agent's text can do in the body.** The body is built from the agent's text (the plan, the phase
-files) and from command output (winch's checks). It is plain-text comment content, rendered by `renderMarkdown`: no
+**What a line of an agent's text can do in the body.** The body is built from the agent's text (`## End state` and
+the phase titles of the plan) and from winch's own lines; the phase files' text and the output of winch's checks
+stay in the files the table of `Phases` lists (#18). It is plain-text comment content, rendered by `renderMarkdown`: no
 line can become markup, hide the rest of the body (an HTML comment, `<details>`, an unclosed fence), make a heading
 or a link, or mention anyone (`@` is wrapped in an element, which stops GitHub's mention). What rendering cannot stop
 is GitHub's closing keywords. GitHub reads `close`, `closes`, `closed`, `fix`, `fixes`, `fixed`, `resolve`,
@@ -2350,16 +2353,15 @@ characters however GitHub counts them, and keeps 1024 of them free for the link 
 `LINK_ROOM`); it measures the body with the quotes it puts around closing keywords. A body winch takes is therefore
 one GitHub takes, and a body between that limit and GitHub's is cut although GitHub would take it. When the body does not fit, `pullRequestContent()` cuts, in this order:
 
-1. the agent's text: the lines of `## End state` of the plan and of `## Conditions` of each phase;
-2. the list of changed files under "To look at", tests last, so they go first;
-3. the lines of winch's `## Checks by winch`, the output of a check included.
+1. the agent's text: the lines of `## End state` of the plan;
+2. the list of changed files under "To look at", tests last, so they go first.
 
 Within a kind it takes the longest block first and cuts it from its end: a block of several lines loses its second
 half, a single line longer than 200 characters is halved and ends with "…", a shorter one is dropped. It never cuts
-winch's own lines (the commit, the file, the fix attempts, the lines that say whose the text is), the conditions the
+winch's own lines (the two lines and the table of `Phases`, the sentences for missing files), the conditions the
 plan marks `check: human` (they ask a person to look) and the conditions `check: agent-product` (they say what nobody
 checked). Every block it cut ends with "Cut here to fit the host's limit for a body; the whole text is in <source>.",
-where the source is `<file> on <branch>` for the agent's text and the checks, and `the output of git diff
+where the source is `<file> on <branch>` for the agent's text, and `the output of git diff
 --name-status --no-renames <base>...<branch>` for the list of changed files. When nothing is left to cut and the body
 still does not fit, the action fails. The GitHub host also refuses to send a body above the limit.
 
@@ -2750,9 +2752,9 @@ why the template pins that checkout, is in [setup.md](setup.md).
 - The body is plain-text comment content, each line of an agent's section one entry (#44): rendered as every comment,
   no line can be markup, hide the rest of the body or mention anyone, and the reviewer reads the agent's words as
   written. A Markdown rendering of the agent's text would let it do all three.
-- `## Checks by winch` is in the body, before the agent's `## Conditions` (#44): it is the only result winch vouches
-  for, and a condition proved by reading or left to winch's checks has no command of its own in the agent's text. A
-  condition without a command shows as the agent wrote it.
+- Neither `## Checks by winch` nor the agent's `## Conditions` is copied into the body (#18, answer A): the table of
+  `Phases` names each phase's file, which holds both, and the body's two lines above it say that winch committed a
+  phase only with every check green and does not check the agent's text.
 - The link that closes the item stands at the end of the body, where the GitHub tracker adapter appends it (#44, the
   lead's answer of 8 Dec): issue #44 lists it first, and the adapter is not changed.
 - A closing keyword that a reference follows is put in double quotes in every string of a new pull request's body
@@ -2763,8 +2765,9 @@ why the template pins that checkout, is in [setup.md](setup.md).
   documentation states none, two reported messages of the API disagree by one, and a byte is never fewer than a
   character. The trial of 8 Dec found GitHub taking 70000 characters, so the limit is lower than GitHub's: it cuts some
   bodies GitHub would take and never sends one GitHub refuses; raising it waits for a measured limit.
-- The cut takes the agent's text first, then the list of changed files, tests last, then winch's checks, and never
-  winch's own lines or the conditions for a person and not checked (#44, review of #60): the agent's text stays whole
+- The cut takes the agent's text (`## End state` of the plan) first, then the list of changed files, tests last, and
+  never winch's own lines, the table of `Phases` or the conditions for a person and not checked (#44, review of #60;
+  #18 took the output of the checks out of the body): the agent's text stays whole
   on the branch, the list is printed again by one git command, and what a person must look at or what nobody checked
   is the part of the body a reviewer cannot get elsewhere.
 - A branch that already has an open pull request keeps its body (#44, the lead's answer of 8 Dec): `CodeHost` cannot

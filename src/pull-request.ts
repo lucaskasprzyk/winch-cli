@@ -10,7 +10,7 @@ import {
   phaseTitle,
   sectionText,
 } from "./completeness.ts";
-import type { CommentContent, Section } from "./content/model.ts";
+import type { CommentContent, Section, Table } from "./content/model.ts";
 import { fileAt, gitBytes, gitOrFail } from "./git.ts";
 import {
   findMachinePaths,
@@ -75,10 +75,10 @@ export interface BodyInput {
 
 /**
  * What the cut may shorten, in the order it shortens them: the agent's text (`## End state` of the
- * plan, `## Conditions` of a phase), then the list of changed files, then the output of winch's
- * checks. winch's own lines and the plan's conditions for a person and not checked are never cut.
+ * plan), then the list of changed files. winch's own lines, the table of phases and the plan's
+ * conditions for a person and not checked are never cut.
  */
-const CUT_ORDER = ["agent", "changed", "checks"] as const;
+const CUT_ORDER = ["agent", "changed"] as const;
 
 type Cuttable = (typeof CUT_ORDER)[number];
 
@@ -96,7 +96,14 @@ interface Block {
 interface Part {
   heading: string;
   blocks: Block[];
+  table?: Table;
 }
+
+/** The two lines that open `Phases`, word for word. */
+const PHASES_INTRO = [
+  "winch ran the setup's checks after each phase and committed the phase only with every check green.",
+  "See the listed files for the output of the checks and for how the agent shows each condition; winch does not check the agent's text.",
+];
 
 function kept(lines: string[]): Block {
   return { lines, cuttable: null, source: "", cut: false };
@@ -216,14 +223,6 @@ function namedBy(command: string, path: string): boolean {
     .some((word) => word.replace(/^(?:\.\/)+/, "") === path);
 }
 
-/** The non-blank lines of a Markdown text, without blanks at their ends. */
-function textLines(text: string): string[] {
-  return text
-    .split(/\r\n|\n|\r/)
-    .map((line) => line.trimEnd())
-    .filter((line) => line.trim() !== "");
-}
-
 /** `phase 2: <condition>` as `Phase 2: <condition>`. */
 function phaseLabel(line: string): string {
   return line.replace(/^phase /, "Phase ");
@@ -239,48 +238,31 @@ function parts(input: BodyInput): Part[] {
       blocks: [
         endState === null
           ? kept([`${planPath} has no "## End state".`])
-          : cuttable(textLines(endState), "agent", planSource),
+          : cuttable(
+              // The renderer writes its own list marker: one leading `- ` or `* ` goes, and
+              // every other character of the line stays.
+              endState
+                .split(/\r\n|\n|\r/)
+                .filter((line) => line.trim() !== "")
+                .map((line) => line.replace(/^[-*] /, "")),
+              "agent",
+              planSource,
+            ),
       ],
     },
   ];
+  const sentences: string[] = [];
   for (const phase of input.phases) {
-    const source = `${phase.path} on ${input.branch}`;
-    const blocks: Block[] = [
-      kept([
-        `Commit: ${phase.commit}`,
-        `File: ${phase.path}`,
-        ...(phase.fixAttempts > 0
-          ? [`Fix attempts after red checks: ${phase.fixAttempts}`]
-          : []),
-      ]),
-    ];
     if (phase.text === null) {
-      blocks.push(kept([`${phase.path} is not on ${input.branch}.`]));
-    } else {
-      const checks = sectionText(phase.text, CHECKS_SECTION);
-      const conditions = sectionText(phase.text, "Conditions");
-      blocks.push(
-        kept([
-          "Checks by winch, its own run after the agent; the phase was committed only with every check green:",
-        ]),
-        checks === null
-          ? kept([`${phase.path} has no "## ${CHECKS_SECTION}".`])
-          : cuttable(textLines(checks), "checks", source),
-        kept([
-          "Conditions, as the agent wrote them; winch does not check this text. A condition shown by reading has no command; one the agent left to winch's checks has its result only in the checks above:",
-        ]),
-        conditions === null
-          ? kept([`${phase.path} has no "## Conditions".`])
-          : cuttable(textLines(conditions), "agent", source),
-      );
+      sentences.push(`${phase.path} is not on ${input.branch}.`);
+      continue;
     }
-    result.push({
-      heading:
-        phase.title === null || phase.title === ""
-          ? `Phase ${phase.phase}`
-          : `Phase ${phase.phase}: ${phase.title}`,
-      blocks,
-    });
+    if (sectionText(phase.text, CHECKS_SECTION) === null) {
+      sentences.push(`${phase.path} has no "## ${CHECKS_SECTION}".`);
+    }
+    if (sectionText(phase.text, "Conditions") === null) {
+      sentences.push(`${phase.path} has no "## Conditions".`);
+    }
   }
   const submodules = input.changed
     .filter((entry) => entry.submodule === true)
@@ -333,6 +315,21 @@ function parts(input: BodyInput): Part[] {
       ),
     ],
   });
+  result.push({
+    heading: "Phases",
+    blocks: [kept([...PHASES_INTRO, ...sentences])],
+    table: {
+      columns: ["Phase", "Commit", "Fix attempts", "File"],
+      rows: input.phases.map((phase) => [
+        phase.title === null || phase.title === ""
+          ? String(phase.phase)
+          : `${phase.phase}: ${phase.title}`,
+        phase.commit,
+        String(phase.fixAttempts),
+        phase.path,
+      ]),
+    },
+  });
   return result;
 }
 
@@ -348,6 +345,7 @@ function contentOf(input: BodyInput, all: readonly Part[]): CommentContent {
     sections: all.map(
       (part): Section => ({
         heading: part.heading,
+        ...(part.table === undefined ? {} : { table: part.table }),
         lines: part.blocks.flatMap((block) => [
           ...block.lines,
           ...(block.cut
@@ -377,9 +375,9 @@ function nextToCut(all: readonly Part[]): Block | undefined {
 }
 
 /**
- * The pull request's body: the item's title, then `## End state` of the plan, one section of
- * proof for each phase (its commit, winch's checks and the agent's conditions), "To look at" and
- * "Not checked". When `fits` refuses it, the cut shortens the blocks in the order of `CUT_ORDER`,
+ * The pull request's body: the item's title, then `## End state` of the plan, "To look at", "Not
+ * checked" and `Phases` (two lines and a table with a row for each phase; the phase files' text
+ * is not copied). When `fits` refuses it, the cut shortens the blocks in the order of `CUT_ORDER`,
  * the longest of a kind first, from its end: a block of several lines loses its second half, a
  * single line longer than `SHORTEST_HALVED` characters is halved, a shorter one is dropped. Each
  * block cut ends with a line saying where the whole text is. Throws when nothing is left to cut
@@ -528,7 +526,8 @@ function defaultBranch(session: ItemSession): string {
 /**
  * The check of a body about to be sent (#95): where it still names the clone or the home
  * directory, as the line of the item's file it came from, or as its place in the body when no
- * such line is found. It looks at the body itself, whatever was done to the texts before.
+ * such line is found. It looks at the body itself, whatever was done to the texts before, and at
+ * every string of it: title, fields, headings, lines, and the columns and cells of a table.
  */
 export function machinePathsInBody(
   body: CommentContent,
@@ -569,10 +568,19 @@ export function machinePathsInBody(
   for (const [index, { name, value }] of body.fields.entries()) {
     look(`${name}: ${value}`, `the body's field ${index + 1}`);
   }
-  for (const [index, { heading, lines }] of body.sections.entries()) {
-    look(heading, `the heading of the body's section ${index + 1}`);
+  for (const [index, { heading, lines, table }] of body.sections.entries()) {
+    const section = `the body's section ${index + 1}`;
+    look(heading, `the heading of ${section}`);
     for (const [line, text] of lines.entries()) {
-      look(text, `the body's section ${index + 1}, line ${line + 1},`);
+      look(text, `${section}, line ${line + 1},`);
+    }
+    for (const [column, text] of (table?.columns ?? []).entries()) {
+      look(text, `${section}, table column ${column + 1},`);
+    }
+    for (const [row, cells] of (table?.rows ?? []).entries()) {
+      for (const [column, text] of cells.entries()) {
+        look(text, `${section}, table row ${row + 1}, column ${column + 1},`);
+      }
     }
   }
   return [...places];
