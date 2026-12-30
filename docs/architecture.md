@@ -2298,8 +2298,9 @@ are read from `plan.md`, which was reviewed and admitted, not from the agent's p
 stands under "To look at", since a person is asked to check it. When the plan marks none, the section says so in one
 line.
 
-**What a line of an agent's text can do in the body.** The body is built from the agent's text (the plan, the phase
-files) and from command output (winch's checks). It is plain-text comment content, rendered by `renderMarkdown`: no
+**What a line of an agent's text can do in the body.** The body is built from the agent's text (`## End state` and
+the phase titles of the plan) and from winch's own lines; the phase files' text and the output of winch's checks
+stay in the files the table of `Phases` lists (#18). It is plain-text comment content, rendered by `renderMarkdown`: no
 line can become markup, hide the rest of the body (an HTML comment, `<details>`, an unclosed fence), make a heading
 or a link, or mention anyone (`@` is wrapped in an element, which stops GitHub's mention). What rendering cannot stop
 is GitHub's closing keywords. GitHub reads `close`, `closes`, `closed`, `fix`, `fixes`, `fixed`, `resolve`,
@@ -2751,9 +2752,9 @@ why the template pins that checkout, is in [setup.md](setup.md).
 - The body is plain-text comment content, each line of an agent's section one entry (#44): rendered as every comment,
   no line can be markup, hide the rest of the body or mention anyone, and the reviewer reads the agent's words as
   written. A Markdown rendering of the agent's text would let it do all three.
-- `## Checks by winch` is in the body, before the agent's `## Conditions` (#44): it is the only result winch vouches
-  for, and a condition proved by reading or left to winch's checks has no command of its own in the agent's text. A
-  condition without a command shows as the agent wrote it.
+- Neither `## Checks by winch` nor the agent's `## Conditions` is copied into the body (#18, answer A): the table of
+  `Phases` names each phase's file, which holds both, and the body's two lines above it say that winch committed a
+  phase only with every check green and does not check the agent's text.
 - The link that closes the item stands at the end of the body, where the GitHub tracker adapter appends it (#44, the
   lead's answer of 8 Dec): issue #44 lists it first, and the adapter is not changed.
 - A closing keyword that a reference follows is put in double quotes in every string of a new pull request's body
@@ -2764,8 +2765,9 @@ why the template pins that checkout, is in [setup.md](setup.md).
   documentation states none, two reported messages of the API disagree by one, and a byte is never fewer than a
   character. The trial of 8 Dec found GitHub taking 70000 characters, so the limit is lower than GitHub's: it cuts some
   bodies GitHub would take and never sends one GitHub refuses; raising it waits for a measured limit.
-- The cut takes the agent's text first, then the list of changed files, tests last, then winch's checks, and never
-  winch's own lines or the conditions for a person and not checked (#44, review of #60): the agent's text stays whole
+- The cut takes the agent's text (`## End state` of the plan) first, then the list of changed files, tests last, and
+  never winch's own lines, the table of `Phases` or the conditions for a person and not checked (#44, review of #60;
+  #18 took the output of the checks out of the body): the agent's text stays whole
   on the branch, the list is printed again by one git command, and what a person must look at or what nobody checked
   is the part of the body a reviewer cannot get elsewhere.
 - A branch that already has an open pull request keeps its body (#44, the lead's answer of 8 Dec): `CodeHost` cannot
