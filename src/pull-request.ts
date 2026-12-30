@@ -75,10 +75,10 @@ export interface BodyInput {
 
 /**
  * What the cut may shorten, in the order it shortens them: the agent's text (`## End state` of the
- * plan, `## Conditions` of a phase), then the list of changed files, then the output of winch's
- * checks. winch's own lines and the plan's conditions for a person and not checked are never cut.
+ * plan), then the list of changed files. winch's own lines, the table of phases and the plan's
+ * conditions for a person and not checked are never cut.
  */
-const CUT_ORDER = ["agent", "changed", "checks"] as const;
+const CUT_ORDER = ["agent", "changed"] as const;
 
 type Cuttable = (typeof CUT_ORDER)[number];
 
@@ -268,46 +268,6 @@ function parts(input: BodyInput): Part[] {
       sentences.push(`${phase.path} has no "## Conditions".`);
     }
   }
-  const phaseSections: Part[] = [];
-  for (const phase of input.phases) {
-    const source = `${phase.path} on ${input.branch}`;
-    const blocks: Block[] = [
-      kept([
-        `Commit: ${phase.commit}`,
-        `File: ${phase.path}`,
-        ...(phase.fixAttempts > 0
-          ? [`Fix attempts after red checks: ${phase.fixAttempts}`]
-          : []),
-      ]),
-    ];
-    if (phase.text === null) {
-      blocks.push(kept([`${phase.path} is not on ${input.branch}.`]));
-    } else {
-      const checks = sectionText(phase.text, CHECKS_SECTION);
-      const conditions = sectionText(phase.text, "Conditions");
-      blocks.push(
-        kept([
-          "Checks by winch, its own run after the agent; the phase was committed only with every check green:",
-        ]),
-        checks === null
-          ? kept([`${phase.path} has no "## ${CHECKS_SECTION}".`])
-          : cuttable(textLines(checks), "checks", source),
-        kept([
-          "Conditions, as the agent wrote them; winch does not check this text. A condition shown by reading has no command; one the agent left to winch's checks has its result only in the checks above:",
-        ]),
-        conditions === null
-          ? kept([`${phase.path} has no "## Conditions".`])
-          : cuttable(textLines(conditions), "agent", source),
-      );
-    }
-    phaseSections.push({
-      heading:
-        phase.title === null || phase.title === ""
-          ? `Phase ${phase.phase}`
-          : `Phase ${phase.phase}: ${phase.title}`,
-      blocks,
-    });
-  }
   const submodules = input.changed
     .filter((entry) => entry.submodule === true)
     .map((entry) => `${entry.path} (${entry.change}): ${WHY_SUBMODULE}`);
@@ -374,8 +334,6 @@ function parts(input: BodyInput): Part[] {
       ]),
     },
   });
-  // Until the copied text of the phase files goes (phase 2), their sections follow `Phases`.
-  result.push(...phaseSections);
   return result;
 }
 
@@ -421,9 +379,9 @@ function nextToCut(all: readonly Part[]): Block | undefined {
 }
 
 /**
- * The pull request's body: the item's title, then `## End state` of the plan, one section of
- * proof for each phase (its commit, winch's checks and the agent's conditions), "To look at" and
- * "Not checked". When `fits` refuses it, the cut shortens the blocks in the order of `CUT_ORDER`,
+ * The pull request's body: the item's title, then `## End state` of the plan, "To look at", "Not
+ * checked" and `Phases` (two lines and a table with a row for each phase; the phase files' text
+ * is not copied). When `fits` refuses it, the cut shortens the blocks in the order of `CUT_ORDER`,
  * the longest of a kind first, from its end: a block of several lines loses its second half, a
  * single line longer than `SHORTEST_HALVED` characters is halved, a shorter one is dropped. Each
  * block cut ends with a line saying where the whole text is. Throws when nothing is left to cut

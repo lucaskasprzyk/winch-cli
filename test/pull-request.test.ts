@@ -92,30 +92,58 @@ function input(lines: number, checks = ""): BodyInput {
   };
 }
 
+/** A plan whose `## End state` is `lines` lines long, each `- state line <n>`. */
+function planWithEndState(lines: number): string {
+  const entries = Array.from({ length: lines }, (_, n) => `- state line ${n}`);
+  return `# Plan\n\n## End state\n\n${entries.join("\n")}\n\n## Phase 1 — Greet\n\nIntent: greet.\n`;
+}
+
 describe("the body of the pull request (#44)", () => {
-  it("is built whole when it fits, with the fix attempts of a phase and nothing cut", () => {
+  it("is built whole when it fits, with the table of Phases and nothing cut", () => {
     const body = renderMarkdown(pullRequestContent(input(3)));
-    assert.match(body, /^- Fix attempts after red checks\\: 1$/m);
-    assert.match(body, /^- \\- condition 2$/m);
+    assert.match(
+      body,
+      /^\| 1\\: Greet \| a{40} \| 1 \| \.winch\/items\/1-add-a-greeting\/phases\/1\.md \|$/m,
+    );
+    assert.doesNotMatch(body, /condition 2/);
     assert.doesNotMatch(body, /Cut here/);
   });
 
   it("halves the longest text from the end until it fits, keeping winch's own lines", () => {
     const limit = 2500;
+    const long = input(0);
+    long.plan = planWithEndState(500);
     const content = pullRequestContent(
-      input(500),
+      long,
       (body) => Buffer.byteLength(renderMarkdown(body)) <= limit,
     );
     const body = renderMarkdown(content);
     assert.ok(Buffer.byteLength(body) <= limit);
-    assert.match(body, /^- Commit\\: a{40}$/m);
-    assert.match(body, /^- \\- condition 0$/m);
-    assert.doesNotMatch(body, /condition 499/);
+    assert.match(body, /^\| 1\\: Greet \| a{40} \| 1 \|/m);
+    assert.match(body, /^- state line 0$/m);
+    assert.doesNotMatch(body, /state line 499/);
     assert.match(
       body,
-      /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/1-add-a-greeting\/phases\/1\.md on winch\/1-add-a-greeting\.$/m,
+      /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/1-add-a-greeting\/plan\.md on winch\/1-add-a-greeting\.$/m,
     );
     assert.match(body, /^- package\.json \(changed\)/m);
+  });
+
+  it("carries no line of the phase file's checks or conditions, cut or not", () => {
+    const one = input(0);
+    one.phases = one.phases.map((phase) => ({
+      ...phase,
+      text: "# P\n\n## Conditions\n\n- MARKERCONDITION one\n* MARKERCONDITION two\n\n## Checks by winch\n\n- MARKERCHECK one\n* MARKERCHECK two\n",
+    }));
+    for (const fits of [
+      () => true,
+      (content: ReturnType<typeof pullRequestContent>) =>
+        Buffer.byteLength(renderMarkdown(content)) <= 1500,
+    ]) {
+      const content = pullRequestContent(one, fits);
+      assert.doesNotMatch(renderMarkdown(content), /MARKER/);
+      assert.doesNotMatch(JSON.stringify(content), /MARKER/);
+    }
   });
 
   it("halves a single long line too", () => {
@@ -133,14 +161,12 @@ describe("the body of the pull request (#44)", () => {
 
   describe("what the cut takes first", () => {
     /**
-     * A branch that changes 300 tests and a package.json, a plan with a condition a person
-     * checks, a phase with 100 lines of conditions and winch's table of three checks.
+     * A branch that changes 300 tests and a package.json, a plan with 100 lines of End state and
+     * a condition a person checks.
      */
     function large(): BodyInput {
-      const big = input(
-        100,
-        "| `npm test` | exit 0 | 1.0 s |\n| `npm run lint` | exit 0 | 0.5 s |\n| `true` | exit 0 | 0.0 s |\n",
-      );
+      const big = input(0);
+      big.plan = planWithEndState(100);
       big.changed = [
         ...Array.from({ length: 300 }, (_, n) => ({
           change: "changed",
@@ -169,33 +195,29 @@ describe("the body of the pull request (#44)", () => {
         /^- Phase 1\\: the greeting reads well \(check\\: human/m,
       );
       assert.match(body, /^- package\.json \(changed\)/m);
-      assert.match(
-        body,
-        /^- \\\| \\`npm run lint\\` \\\| exit 0 \\\| 0\.5 s \\\|$/m,
-      );
-      assert.match(body, /^- Checks by winch, its own run after the agent/m);
-      assert.match(body, /^- Conditions, as the agent wrote them/m);
-      assert.match(body, /^- Commit\\: a{40}$/m);
+      assert.match(body, /^\| 1\\: Greet \| a{40} \| 1 \|/m);
+      assert.match(body, /^- winch ran the setup's checks after each phase/m);
     }
 
-    it("cuts the agent's conditions before the list of changed files and winch's checks", () => {
+    it("cuts End state before the list of changed files", () => {
       const whole = Buffer.byteLength(
         renderMarkdown(pullRequestContent(large())),
       );
-      const body = cutTo(whole - 500);
+      const body = cutTo(whole - 300);
       kept(body);
-      assert.doesNotMatch(body, /condition 99$/m);
+      assert.match(body, /^- state line 0$/m);
+      assert.doesNotMatch(body, /state line 99$/m);
       assert.match(body, /^- test\/case-299\.test\.ts \(changed\)/m);
       assert.match(
         body,
-        /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/1-add-a-greeting\/phases\/1\.md on winch\/1-add-a-greeting\.$/m,
+        /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/1-add-a-greeting\/plan\.md on winch\/1-add-a-greeting\.$/m,
       );
     });
 
-    it("then cuts the changed tests, and keeps package.json, the condition for a person and winch's checks", () => {
-      const body = cutTo(6000);
+    it("then cuts the changed tests, and keeps package.json and the condition for a person", () => {
+      const body = cutTo(3000);
       kept(body);
-      assert.doesNotMatch(body, /condition \d/);
+      assert.doesNotMatch(body, /state line \d/);
       assert.doesNotMatch(body, /case-299/);
       assert.match(
         body,
@@ -220,12 +242,8 @@ describe("the body of the pull request (#44)", () => {
         body,
         /^- Phase 1\\: the greeting reads well \(check\\: human/m,
       );
-      assert.match(body, /^- Commit\\: a{40}$/m);
-      assert.match(body, /^- Checks by winch, its own run after the agent/m);
-      assert.doesNotMatch(
-        body,
-        /condition \d|case-\d|package\.json|npm run lint/,
-      );
+      assert.match(body, /^\| 1\\: Greet \| a{40} \| 1 \|/m);
+      assert.doesNotMatch(body, /state line \d|case-\d|package\.json/);
       assert.match(
         body,
         /^- Cut here to fit the host's limit for a body; the whole text is in the output of git diff --name-status --no-renames main\.\.\.winch\/1-add-a-greeting\.$/m,
@@ -233,8 +251,9 @@ describe("the body of the pull request (#44)", () => {
     });
   });
 
-  it("reaches GitHub with winch's own branch, File: and cut lines as they are when the item's slug holds a keyword and a digit", () => {
-    const fix = input(400);
+  it("reaches GitHub with winch's own branch, the File column and the cut line as they are when the item's slug holds a keyword and a digit", () => {
+    const fix = input(0);
+    fix.plan = planWithEndState(400);
     fix.branch = "winch/7-fix-2-bugs";
     fix.itemDir = ".winch/items/7-fix-2-bugs";
     const [phase] = fix.phases;
@@ -247,13 +266,10 @@ describe("the body of the pull request (#44)", () => {
     );
     const body = pullRequestMarkdown(content);
     assert.match(body, /^- \*\*Branch:\*\* winch\/7-fix-2-bugs$/m);
+    assert.match(body, /\| \.winch\/items\/7-fix-2-bugs\/phases\/1\.md \|$/m);
     assert.match(
       body,
-      /^- File\\: \.winch\/items\/7-fix-2-bugs\/phases\/1\.md$/m,
-    );
-    assert.match(
-      body,
-      /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/7-fix-2-bugs\/phases\/1\.md on winch\/7-fix-2-bugs\.$/m,
+      /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/7-fix-2-bugs\/plan\.md on winch\/7-fix-2-bugs\.$/m,
     );
     assert.doesNotMatch(body, /"fix"/);
   });
@@ -302,7 +318,7 @@ describe("the order, the End state marker and the table of Phases (#18)", () => 
   it("keeps the order End state, To look at, Not checked, Phases", () => {
     assert.deepEqual(
       sectionsOf(input(1)).map((section) => section.heading),
-      ["End state", "To look at", "Not checked", "Phases", "Phase 1: Greet"],
+      ["End state", "To look at", "Not checked", "Phases"],
     );
   });
 

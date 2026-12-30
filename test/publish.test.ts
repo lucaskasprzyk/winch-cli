@@ -2610,30 +2610,8 @@ describe("the pull request after the last phase (#44)", () => {
     assert.match(body, /^### Add a greeting$/m);
     assert.match(body, /^- \*\*Phases:\*\* 2$/m);
     assert.match(body, /^#### End state\n\n- The item is done\.$/m);
-    for (const entry of record.phases) {
-      const section = sectionOf(
-        body,
-        `Phase ${entry.phase}\\: Part ${entry.phase}`,
-      );
-      assert.match(section, new RegExp(`^- Commit\\\\: ${entry.commit}$`, "m"));
-      assert.match(
-        section,
-        new RegExp(
-          `^- File\\\\: ${ITEM_DIR.replaceAll(".", "\\.")}/phases/${entry.phase}\\.md$`,
-          "m",
-        ),
-      );
-      assert.match(
-        section,
-        /^- \\\| \\`test \\! -e red\.txt\\` \\\| exit 0 \\\|/m,
-      );
-      assert.match(section, /^- Checks by winch, its own run after the agent/m);
-      assert.match(section, /^- Conditions, as the agent wrote them/m);
-    }
-    assert.match(
-      sectionOf(body, "Phase 1\\: Part 1"),
-      /^- \\#\\#\\# \\\[C1\\\] part 1 is there\n- \\- Check\\: \\`npm test\\`, exit 0\n- \\- Result\\: pass$/m,
-    );
+    // The body does not copy the text of the phase files (answer A of #18).
+    assert.doesNotMatch(body, /part 1 is there|test \\! -e red/);
     const look = sectionOf(body, "To look at");
     assert.match(
       look,
@@ -2655,14 +2633,7 @@ describe("the pull request after the last phase (#44)", () => {
     // The sections in the order of #18; the tracker adds the closing link after the last.
     assert.deepEqual(
       [...body.matchAll(/^#### (.*)$/gm)].map((match) => match[1]),
-      [
-        "End state",
-        "To look at",
-        "Not checked",
-        "Phases",
-        "Phase 1\\: Part 1",
-        "Phase 2\\: Part 2",
-      ],
+      ["End state", "To look at", "Not checked", "Phases"],
     );
     // `Phases` opens with winch's two lines, then a table with a row for each phase.
     const table = sectionOf(body, "Phases");
@@ -2920,29 +2891,32 @@ describe("the pull request after the last phase (#44)", () => {
     const long = Array.from(
       { length: 400 },
       (_, n) => `- line ${n} of what the agent wrote`,
-    );
+    ).join("\n");
     const agent = runAgent(scratch, {
       ...TWO_PHASES,
-      phase: [{ conditions: long, files: { "package.json": PACKAGE } }, {}],
+      plan: [{ phases: 2, endState: long }],
+      phase: [{ files: { "package.json": PACKAGE } }, {}],
     });
     const one = await runOf(w, agent);
     assert.match(one.stderr, AT_REVIEW);
     const body = w.host.pulls[0]?.body ?? "";
     assert.ok(Buffer.byteLength(body) <= 6000, String(Buffer.byteLength(body)));
-    const phase1 = sectionOf(body, "Phase 1\\: Part 1");
-    assert.match(phase1, /line 0 of what the agent wrote/);
-    assert.doesNotMatch(phase1, /line 399 of/);
+    const endState = sectionOf(body, "End state");
+    assert.match(endState, /line 0 of what the agent wrote/);
+    assert.doesNotMatch(endState, /line 399 of/);
     assert.match(
-      phase1,
-      /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/1-add-a-greeting\/phases\/1\.md on winch\/1-add-a-greeting\.$/m,
+      endState,
+      /^- Cut here to fit the host's limit for a body; the whole text is in \.winch\/items\/1-add-a-greeting\/plan\.md on winch\/1-add-a-greeting\.$/m,
     );
     // What winch says of its own is never cut, nor what nothing needed to cut.
-    assert.match(phase1, /^- Commit\\: [0-9a-f]{40}$/m);
+    assert.match(
+      sectionOf(body, "Phases"),
+      /^\| 1\\: Part 1 \| [0-9a-f]{40} \|/m,
+    );
     assert.match(
       sectionOf(body, "To look at"),
       /^- package\.json \(changed\)/m,
     );
-    assert.doesNotMatch(sectionOf(body, "Phase 2\\: Part 2"), /Cut here/);
   });
 });
 
