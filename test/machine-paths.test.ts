@@ -1052,6 +1052,47 @@ describe("the check, which does not trust the replacement (#95)", () => {
     assert.ok(onOrigin(w.r, path).includes(`file://${w.r.work}/test`));
   });
 
+  it("opens no pull request whose End state still names the clone, names the line of plan.md, and opens it once the path is replaced", async () => {
+    const w = world("true");
+    // A clone made later, outside the home directory: the first run does not know its path.
+    const later = join(mkdtempSync(join(scratch, "later-")), "clone");
+    const { "pull-request": _, ...before } = ACTIONS;
+    const first = await runIn(
+      w,
+      {
+        plan: [
+          { phases: 1, endState: `- at file://${later}/test/x.test.ts:57:3` },
+        ],
+      },
+      { actions: before },
+    );
+    assert.equal(first.code, 1, first.stderr);
+    git(w.r.root, "clone", "--quiet", "--branch", BRANCH, w.r.origin, later);
+    const path = `${ITEM_DIR}/plan.md`;
+    const plan = onOrigin(w.r, path);
+    const line =
+      1 + plan.split("\n").findIndex((l) => l.includes("test/x.test.ts"));
+    assert.ok(line > 1);
+
+    const stopped = await runIn(w, {}, { ...BYPASSED, cwd: later });
+    assert.equal(stopped.code, 1);
+    assert.equal(w.host.pulls.length, 0);
+    const named = `${path}:${line} holds the path of this clone (not repeated here)`;
+    assert.ok(stopped.stderr.includes(named), stopped.stderr);
+    assert.ok(!stopped.stderr.includes(later), stopped.stderr);
+    assert.ok(shown(comments(w)).includes(named), comments(w));
+    assert.ok(!comments(w).includes(later), "the comment names the clone");
+
+    const next = await runIn(w, {}, { cwd: later });
+    assert.equal(next.code, 0, next.stderr);
+    assert.equal(w.host.pulls.length, 1);
+    const body = shown(w.host.pulls[0]?.body);
+    assert.match(body, /^- at test\/x\.test\.ts:57:3$/m);
+    assert.ok(!body.includes(later), "the body names the clone");
+    // What origin held already is not rewritten.
+    assert.equal(onOrigin(w.r, path), plan);
+  });
+
   it("names the place in the body when no line of the item's files is the source", () => {
     const input = { itemDir: ITEM_DIR, plan: "# Plan\n", phases: [] };
     const body = (lines: string[], title = "t") => ({
