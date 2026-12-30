@@ -2,7 +2,13 @@
   "format": "winch-execution-record",
   "version": 4,
   "item": "18",
-  "pullRequest": null,
+  "pullRequest": {
+    "id": "19",
+    "url": "https://github.com/lucaskasprzyk/winch-cli/pull/19",
+    "metricsComment": null,
+    "openedEvent": "8220837770",
+    "reviewComments": []
+  },
   "stateComment": "8218829759",
   "counters": {
     "attempts": 6,
