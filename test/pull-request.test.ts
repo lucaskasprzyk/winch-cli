@@ -158,6 +158,8 @@ describe("the body of the pull request (#44)", () => {
     ] as const) {
       const content = pullRequestContent(two, fits);
       const body = renderMarkdown(content);
+      assert.doesNotMatch(body, /MARKER/);
+      assert.doesNotMatch(JSON.stringify(content), /MARKER/);
       for (const marker of markers) {
         assert.ok(!body.includes(marker), marker);
         assert.ok(!JSON.stringify(content).includes(marker), marker);
