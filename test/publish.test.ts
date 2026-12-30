@@ -103,8 +103,8 @@ const readItem: RecordedExchange = {
   response: answer("issue"),
 };
 
-/** Lines of a phase's `## Conditions` that would close other items if nothing stopped them. */
-const CLOSING_CONDITIONS = [
+/** Lines of the plan's `## End state` that would close other items if nothing stopped them. */
+const CLOSING_LINES = [
   "- Fixes #3, as the test shows — `npm test` → exit 0 → pass",
   "- closes: acme/other#4 — Resolved https://github.com/acme/widgets/issues/5 — fixed GH-6 → pass",
   ...WITHOUT_SPACE.map((form) => `- ${form} → pass`),
@@ -155,8 +155,16 @@ function pullRequestRun(): RecordedExchange[] {
           assert.equal(sent.base, "main");
           const text = bodyOf(sent);
           assert.match(text, /^### Run one step\n\n- \*\*Item:\*\* 6$/m);
-          assert.match(text, /^#### Phase 1\\: Part 1$/m);
-          assert.match(text, /^#### Phase 2\\: Part 2$/m);
+          assert.match(text, /^#### Phases$/m);
+          for (const phase of [1, 2]) {
+            assert.match(
+              text,
+              new RegExp(
+                `^\\| ${phase}\\\\: Part ${phase} \\| [0-9a-f]{40} \\| 0 \\| ${FOLDER_6.replaceAll(".", "\\.")}/phases/${phase}\\.md \\|$`,
+                "m",
+              ),
+            );
+          }
           assert.match(text, /^- package\.json \(changed\)\\: /m);
           // The agent's keywords stay to be read, and close nothing.
           assert.match(text, /"Fixes" \\#3/);
@@ -299,12 +307,12 @@ describe("publishing on recorded GitHub answers (criterion 3 of #6; the pull req
     const tracker = trackerOf6();
     const agent = runAgent(scratch, {
       ...TWO_PHASES,
+      plan: [{ phases: 2, endState: CLOSING_LINES.join("\n") }],
       phase: [
         {
           files: {
             "package.json": '{ "scripts": { "test": "node --test" } }\n',
           },
-          conditions: CLOSING_CONDITIONS,
         },
         {},
       ],
