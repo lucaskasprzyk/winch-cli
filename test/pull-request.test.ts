@@ -405,6 +405,47 @@ describe("the order, the End state marker and the table of Phases (#18)", () => 
       assert.equal(section.table?.rows[0]?.[3], `${DIR}/phases/1.md`);
     });
   }
+
+  it("renders the whole body of an item of two phases as phases/3.md quotes it", () => {
+    const two = input(1);
+    two.plan =
+      "# Plan\n\n## End state\n\n- The greeting is there.\n* It is polite.\n\n## Phase 1 — Greet\n\nIntent: greet.\n";
+    const [first] = two.phases;
+    assert.ok(first !== undefined);
+    two.phases = [
+      { ...first, text: WHOLE },
+      {
+        phase: 2,
+        title: "Wave",
+        commit: "b".repeat(40),
+        fixAttempts: 0,
+        path: `${DIR}/phases/2.md`,
+        text: WHOLE,
+      },
+    ];
+    two.human = ["phase 2: the wording suits the users"];
+    assert.equal(
+      renderMarkdown(pullRequestContent(two)),
+      `${[
+        "### Add a greeting",
+        "- **Item:** 1\n- **Branch:** winch/1-add-a-greeting\n- **Base:** main\n- **Phases:** 2",
+        "#### End state",
+        "- The greeting is there.\n- It is polite.",
+        "#### To look at",
+        "- package.json (changed)\\: its scripts and dependencies decide what the npm commands run\n- Phase 2\\: the wording suits the users (check\\: human\\: a person checks it; winch does not record that a person did)",
+        "#### Not checked",
+        "- Nothing\\: the plan marks no condition check\\: agent-product, the only kind no step checks yet.",
+        "#### Phases",
+        `- ${INTRO[0]}\n- ${INTRO[1]}`,
+        [
+          "| Phase | Commit | Fix attempts | File |",
+          "| --- | --- | --- | --- |",
+          `| 1\\: Greet | ${"a".repeat(40)} | 1 | ${DIR}/phases/1.md |`,
+          `| 2\\: Wave | ${"b".repeat(40)} | 0 | ${DIR}/phases/2.md |`,
+        ].join("\n"),
+      ].join("\n\n")}\n`,
+    );
+  });
 });
 
 describe("a submodule in the body and in changedPaths() (#186)", () => {
