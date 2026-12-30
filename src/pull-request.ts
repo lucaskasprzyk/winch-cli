@@ -223,14 +223,6 @@ function namedBy(command: string, path: string): boolean {
     .some((word) => word.replace(/^(?:\.\/)+/, "") === path);
 }
 
-/** The non-blank lines of a Markdown text, without blanks at their ends. */
-function textLines(text: string): string[] {
-  return text
-    .split(/\r\n|\n|\r/)
-    .map((line) => line.trimEnd())
-    .filter((line) => line.trim() !== "");
-}
-
 /** `phase 2: <condition>` as `Phase 2: <condition>`. */
 function phaseLabel(line: string): string {
   return line.replace(/^phase /, "Phase ");

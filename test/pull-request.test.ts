@@ -61,7 +61,7 @@ describe("the files that decide what the checks do (#44)", () => {
   }
 });
 
-function input(lines: number, checks = ""): BodyInput {
+function input(lines: number): BodyInput {
   return {
     item: {
       ref: "1",
@@ -82,7 +82,7 @@ function input(lines: number, checks = ""): BodyInput {
         commit: "a".repeat(40),
         fixAttempts: 1,
         path: ".winch/items/1-add-a-greeting/phases/1.md",
-        text: `# Phase 1\n\n## Conditions\n\n${Array.from({ length: lines }, (_, n) => `- condition ${n}`).join("\n")}\n\n## Stop\n\nnone\n\n## Checks by winch\n\n| Command | Result | Time |\n${checks}`,
+        text: `# Phase 1\n\n## Conditions\n\n${Array.from({ length: lines }, (_, n) => `- condition ${n}`).join("\n")}\n\n## Stop\n\nnone\n\n## Checks by winch\n\n| Command | Result | Time |\n`,
       },
     ],
     changed: [{ change: "changed", path: "package.json" }],
