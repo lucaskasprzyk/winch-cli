@@ -5,11 +5,16 @@
   "pullRequest": null,
   "stateComment": "8218829759",
   "counters": {
-    "attempts": 3,
-    "knownCostUsd": 0.3469252,
+    "attempts": 4,
+    "knownCostUsd": 1.2960299,
     "unknownCostAttempts": 0
   },
-  "publishing": null,
+  "publishing": {
+    "attempt": "bb78bc0c-580e-46a4-8871-a18423200707",
+    "step": "phase",
+    "artifact": "phases/1.md",
+    "sha256": "2d538db7df4a77434a11d2ee4cbe83686f6e59f135a55118079573a7557bbe90"
+  },
   "rounds": {
     "planReview": [
       {
@@ -24,7 +29,14 @@
     "way": "review",
     "round": 1
   },
-  "phases": [],
+  "phases": [
+    {
+      "phase": 1,
+      "commit": null,
+      "fixAttempts": 0,
+      "humanCheck": null
+    }
+  ],
   "stopped": null,
   "attempts": []
 }

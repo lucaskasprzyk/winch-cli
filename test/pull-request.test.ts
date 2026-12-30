@@ -281,6 +281,116 @@ describe("the body of the pull request (#44)", () => {
   });
 });
 
+describe("the order, the End state marker and the table of Phases (#18)", () => {
+  const INTRO = [
+    "winch ran the setup's checks after each phase and committed the phase only with every check green.",
+    "See the listed files for the output of the checks and for how the agent shows each condition; winch does not check the agent's text.",
+  ];
+  const DIR = ".winch/items/1-add-a-greeting";
+  const WHOLE = "# Phase\n\n## Conditions\n\n- c\n\n## Checks by winch\n\nx\n";
+
+  function sectionsOf(one: BodyInput) {
+    return pullRequestContent(one).sections;
+  }
+
+  function phases(one: BodyInput) {
+    const section = sectionsOf(one).find((s) => s.heading === "Phases");
+    assert.ok(section !== undefined, "no section Phases");
+    return section;
+  }
+
+  it("keeps the order End state, To look at, Not checked, Phases", () => {
+    assert.deepEqual(
+      sectionsOf(input(1)).map((section) => section.heading),
+      ["End state", "To look at", "Not checked", "Phases", "Phase 1: Greet"],
+    );
+  });
+
+  it("takes one leading marker off a line of End state and nothing else", () => {
+    const one = input(0);
+    one.plan =
+      "## End state\n\n- with dash\n* with star\nplain\n  - indented\n-no space\n- - twice\n";
+    const [endState] = sectionsOf(one);
+    assert.deepEqual(endState?.lines, [
+      "with dash",
+      "with star",
+      "plain",
+      "  - indented",
+      "-no space",
+      "- twice",
+    ]);
+  });
+
+  it("opens Phases with the two lines and a table with a row for each phase", () => {
+    const two = input(1);
+    const [first] = two.phases;
+    assert.ok(first !== undefined);
+    two.phases = [
+      first,
+      {
+        phase: 2,
+        title: "Wave",
+        commit: "b".repeat(40),
+        fixAttempts: 0,
+        path: `${DIR}/phases/2.md`,
+        text: WHOLE,
+      },
+    ];
+    const section = phases(two);
+    assert.deepEqual(section.lines, INTRO);
+    assert.deepEqual(section.table, {
+      columns: ["Phase", "Commit", "Fix attempts", "File"],
+      rows: [
+        ["1: Greet", "a".repeat(40), "1", `${DIR}/phases/1.md`],
+        ["2: Wave", "b".repeat(40), "0", `${DIR}/phases/2.md`],
+      ],
+    });
+  });
+
+  it("gives a phase without a title the number alone", () => {
+    for (const title of [null, ""]) {
+      const one = input(1);
+      one.phases = one.phases.map((phase) => ({ ...phase, title }));
+      assert.equal(phases(one).table?.rows[0]?.[0], "1");
+    }
+  });
+
+  for (const [what, text, sentences] of [
+    [
+      "a file that is not on the branch",
+      null,
+      [`${DIR}/phases/1.md is not on winch/1-add-a-greeting.`],
+    ],
+    [
+      "a file without Checks by winch",
+      "# P\n\n## Conditions\n\n- c\n",
+      [`${DIR}/phases/1.md has no "## Checks by winch".`],
+    ],
+    [
+      "a file without Conditions",
+      "# P\n\n## Checks by winch\n\nx\n",
+      [`${DIR}/phases/1.md has no "## Conditions".`],
+    ],
+    [
+      "a file without either",
+      "# P\n",
+      [
+        `${DIR}/phases/1.md has no "## Checks by winch".`,
+        `${DIR}/phases/1.md has no "## Conditions".`,
+      ],
+    ],
+  ] as const) {
+    it(`keeps the row of ${what} and says so above the table`, () => {
+      const one = input(1);
+      one.phases = one.phases.map((phase) => ({ ...phase, text }));
+      const section = phases(one);
+      assert.deepEqual(section.lines, [...INTRO, ...sentences]);
+      assert.equal(section.table?.rows.length, 1);
+      assert.equal(section.table?.rows[0]?.[3], `${DIR}/phases/1.md`);
+    });
+  }
+});
+
 describe("a submodule in the body and in changedPaths() (#186)", () => {
   const SUBMODULE =
     "a submodule: the diff shows which commit it names, not what that commit holds";

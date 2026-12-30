@@ -2652,17 +2652,37 @@ describe("the pull request after the last phase (#44)", () => {
       sectionOf(body, "Not checked"),
       /^- Phase 1\\: part 1 shows on the page \(check\\: agent-product\\: no step looks at a running product yet\)$/m,
     );
-    // The sections in the issue's order; the tracker adds the closing link after the last.
+    // The sections in the order of #18; the tracker adds the closing link after the last.
     assert.deepEqual(
       [...body.matchAll(/^#### (.*)$/gm)].map((match) => match[1]),
       [
         "End state",
-        "Phase 1\\: Part 1",
-        "Phase 2\\: Part 2",
         "To look at",
         "Not checked",
+        "Phases",
+        "Phase 1\\: Part 1",
+        "Phase 2\\: Part 2",
       ],
     );
+    // `Phases` opens with winch's two lines, then a table with a row for each phase.
+    const table = sectionOf(body, "Phases");
+    assert.match(
+      table,
+      /^- winch ran the setup's checks after each phase and committed the phase only with every check green\.\n- See the listed files for the output of the checks and for how the agent shows each condition; winch does not check the agent's text\.\n/m,
+    );
+    assert.match(
+      table,
+      /\| Phase \| Commit \| Fix attempts \| File \|\n\| --- \| --- \| --- \| --- \|\n/,
+    );
+    for (const entry of record.phases) {
+      assert.match(
+        table,
+        new RegExp(
+          `^\\| ${entry.phase}\\\\: Part ${entry.phase} \\| ${entry.commit} \\| ${entry.fixAttempts} \\| ${ITEM_DIR.replaceAll(".", "\\.")}/phases/${entry.phase}\\.md \\|$`,
+          "m",
+        ),
+      );
+    }
   });
 
   it("writes the metrics comment when it opens the pull request, with every attempt of plan, plan-review and the phases", async () => {
@@ -2687,6 +2707,10 @@ describe("the pull request after the last phase (#44)", () => {
     assert.equal(text.match(/\| completed \|$/gm)?.length, 4);
     assert.equal(text.match(/\| failed\\: checks-failed \|$/gm)?.length, 1);
     assert.equal(recordOn(w.r).pullRequest?.metricsComment, comments[0]?.id);
+    // The table of `Phases` (#18): one row with a fix attempt, one without.
+    const table = sectionOf(w.host.pulls[0]?.body ?? "", "Phases");
+    assert.match(table, /^\| 1(?:\\: [^|]*)? \| [0-9a-f]{40} \| 1 \| /m);
+    assert.match(table, /^\| 2(?:\\: [^|]*)? \| [0-9a-f]{40} \| 0 \| /m);
   });
 
   for (const [what, arm, opened] of [

@@ -10,7 +10,7 @@ import {
   phaseTitle,
   sectionText,
 } from "./completeness.ts";
-import type { CommentContent, Section } from "./content/model.ts";
+import type { CommentContent, Section, Table } from "./content/model.ts";
 import { fileAt, gitBytes, gitOrFail } from "./git.ts";
 import {
   findMachinePaths,
@@ -96,7 +96,14 @@ interface Block {
 interface Part {
   heading: string;
   blocks: Block[];
+  table?: Table;
 }
+
+/** The two lines that open `Phases`, word for word. */
+const PHASES_INTRO = [
+  "winch ran the setup's checks after each phase and committed the phase only with every check green.",
+  "See the listed files for the output of the checks and for how the agent shows each condition; winch does not check the agent's text.",
+];
 
 function kept(lines: string[]): Block {
   return { lines, cuttable: null, source: "", cut: false };
@@ -239,10 +246,29 @@ function parts(input: BodyInput): Part[] {
       blocks: [
         endState === null
           ? kept([`${planPath} has no "## End state".`])
-          : cuttable(textLines(endState), "agent", planSource),
+          : cuttable(
+              // The renderer writes its own list marker: one leading `- ` or `* ` goes.
+              textLines(endState).map((line) => line.replace(/^[-*] /, "")),
+              "agent",
+              planSource,
+            ),
       ],
     },
   ];
+  const sentences: string[] = [];
+  for (const phase of input.phases) {
+    if (phase.text === null) {
+      sentences.push(`${phase.path} is not on ${input.branch}.`);
+      continue;
+    }
+    if (sectionText(phase.text, CHECKS_SECTION) === null) {
+      sentences.push(`${phase.path} has no "## ${CHECKS_SECTION}".`);
+    }
+    if (sectionText(phase.text, "Conditions") === null) {
+      sentences.push(`${phase.path} has no "## Conditions".`);
+    }
+  }
+  const phaseSections: Part[] = [];
   for (const phase of input.phases) {
     const source = `${phase.path} on ${input.branch}`;
     const blocks: Block[] = [
@@ -274,7 +300,7 @@ function parts(input: BodyInput): Part[] {
           : cuttable(textLines(conditions), "agent", source),
       );
     }
-    result.push({
+    phaseSections.push({
       heading:
         phase.title === null || phase.title === ""
           ? `Phase ${phase.phase}`
@@ -333,6 +359,23 @@ function parts(input: BodyInput): Part[] {
       ),
     ],
   });
+  result.push({
+    heading: "Phases",
+    blocks: [kept([...PHASES_INTRO, ...sentences])],
+    table: {
+      columns: ["Phase", "Commit", "Fix attempts", "File"],
+      rows: input.phases.map((phase) => [
+        phase.title === null || phase.title === ""
+          ? String(phase.phase)
+          : `${phase.phase}: ${phase.title}`,
+        phase.commit,
+        String(phase.fixAttempts),
+        phase.path,
+      ]),
+    },
+  });
+  // Until the copied text of the phase files goes (phase 2), their sections follow `Phases`.
+  result.push(...phaseSections);
   return result;
 }
 
@@ -348,6 +391,7 @@ function contentOf(input: BodyInput, all: readonly Part[]): CommentContent {
     sections: all.map(
       (part): Section => ({
         heading: part.heading,
+        ...(part.table === undefined ? {} : { table: part.table }),
         lines: part.blocks.flatMap((block) => [
           ...block.lines,
           ...(block.cut
