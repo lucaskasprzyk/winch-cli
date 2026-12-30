@@ -24,6 +24,8 @@ export interface Turn {
   incomplete?: boolean;
   /** For `plan`: the text of `## End state`; one plain sentence by default. */
   endState?: string;
+  /** For `plan`: what follows `## Phase <n>` in a phase's heading, by phase; ` — Part <n>` by default. */
+  headings?: Record<number, string>;
   /** For `plan`: the phase one of whose conditions a person checks (`check: human`). */
   human?: number;
   /** For `plan`: the finished phases it names under `## Phases to do again`. */
@@ -163,7 +165,7 @@ function plan(turn, serial) {
   if (resources.length > 0) parts.push("## Resources", "", ...resources.map((r) => "- " + r + ": read"), "");
   for (let phase = 1; phase <= (turn.phases ?? 2); phase += 1) {
     const named = phase === 1 && criteria.length > 0 ? "[" + criteria.join(", ") + "] " : "";
-    parts.push("## Phase " + phase + " — Part " + phase, "", "Intent: part " + phase + ".", "", "- " + named + "part " + phase + " is there — check: agent-command — run the tests", "");
+    parts.push("## Phase " + phase + (turn.headings?.[phase] ?? " — Part " + phase), "", "Intent: part " + phase + ".", "", "- " + named + "part " + phase + " is there — check: agent-command — run the tests", "");
     if (turn.human === phase) parts.push("- part " + phase + " reads well — check: human — a person reads it", "");
     if (turn.product === phase) parts.push("- part " + phase + " shows on the page — check: agent-product — open the page", "");
   }

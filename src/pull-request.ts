@@ -530,7 +530,8 @@ function defaultBranch(session: ItemSession): string {
 /**
  * The check of a body about to be sent (#95): where it still names the clone or the home
  * directory, as the line of the item's file it came from, or as its place in the body when no
- * such line is found. It looks at the body itself, whatever was done to the texts before.
+ * such line is found. It looks at the body itself, whatever was done to the texts before, and at
+ * every string of it: title, fields, headings, lines, and the columns and cells of a table.
  */
 export function machinePathsInBody(
   body: CommentContent,
@@ -571,10 +572,19 @@ export function machinePathsInBody(
   for (const [index, { name, value }] of body.fields.entries()) {
     look(`${name}: ${value}`, `the body's field ${index + 1}`);
   }
-  for (const [index, { heading, lines }] of body.sections.entries()) {
-    look(heading, `the heading of the body's section ${index + 1}`);
+  for (const [index, { heading, lines, table }] of body.sections.entries()) {
+    const section = `the body's section ${index + 1}`;
+    look(heading, `the heading of ${section}`);
     for (const [line, text] of lines.entries()) {
-      look(text, `the body's section ${index + 1}, line ${line + 1},`);
+      look(text, `${section}, line ${line + 1},`);
+    }
+    for (const [column, text] of (table?.columns ?? []).entries()) {
+      look(text, `${section}, table column ${column + 1},`);
+    }
+    for (const [row, cells] of (table?.rows ?? []).entries()) {
+      for (const [column, text] of cells.entries()) {
+        look(text, `${section}, table row ${row + 1}, column ${column + 1},`);
+      }
     }
   }
   return [...places];

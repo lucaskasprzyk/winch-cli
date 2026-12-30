@@ -14,6 +14,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
 import { type CheckRun, checksText } from "../src/checks.ts";
+import type {
+  CommentContent,
+  Field,
+  Section,
+  Table,
+} from "../src/content/model.ts";
 import { GitHubHost, pullRequestMarkdown } from "../src/host/github.ts";
 import {
   findMachinePaths,
@@ -1091,6 +1097,108 @@ describe("the check, which does not trust the replacement (#95)", () => {
     assert.ok(!body.includes(later), "the body names the clone");
     // What origin held already is not rewritten.
     assert.equal(onOrigin(w.r, path), plan);
+  });
+
+  it("opens no pull request whose table of phases names the clone through a phase's title, and opens it once the title is clean (#18)", async () => {
+    const w = world("true");
+    const later = join(mkdtempSync(join(scratch, "later-")), "clone");
+    // The `1-` before the path keeps the replacement from seeing it in plan.md; the title drops it.
+    const heading = `-${later}/test/x.test.ts:57:3`;
+    const { "pull-request": _, ...before } = ACTIONS;
+    const first = await runIn(
+      w,
+      { plan: [{ phases: 1, headings: { 1: heading } }] },
+      { actions: before },
+    );
+    assert.equal(first.code, 1, first.stderr);
+    git(w.r.root, "clone", "--quiet", "--branch", BRANCH, w.r.origin, later);
+
+    const stopped = await runIn(w, {}, { cwd: later });
+    assert.equal(stopped.code, 1, stopped.stderr);
+    assert.equal(w.host.pulls.length, 0);
+    const named =
+      "the body's section 4, table row 1, column 1, holds one (not repeated here)";
+    assert.ok(stopped.stderr.includes(named), stopped.stderr);
+    assert.ok(!stopped.stderr.includes(later), stopped.stderr);
+    assert.ok(shown(comments(w)).includes(named), comments(w));
+    assert.ok(!comments(w).includes(later), "the comment names the clone");
+
+    const path = join(later, ITEM_DIR, "plan.md");
+    writeFile(
+      path,
+      readFileSync(path, "utf8").replace(
+        `## Phase 1${heading}`,
+        "## Phase 1 — Part 1",
+      ),
+    );
+    git(later, "commit", "--quiet", "-am", "Take the path out of the title");
+    git(later, "push", "--quiet", "origin", BRANCH);
+    const next = await runIn(w, {}, { cwd: later });
+    assert.equal(next.code, 0, next.stderr);
+    assert.equal(w.host.pulls.length, 1);
+    const body = shown(w.host.pulls[0]?.body);
+    assert.match(body, /^\| 1: Part 1 \|/m);
+    assert.ok(!body.includes(later), "the body names the clone");
+  });
+
+  it("looks at every string of the content it is about to send (#18)", () => {
+    const input = { itemDir: ITEM_DIR, plan: "# Plan\n", phases: [] };
+    // Every property of the model, the optional ones too: one added later has to be filled here.
+    const field: Required<Field> = { name: "Item", value: "1" };
+    const table: Required<Table> = {
+      columns: ["Phase", "File"],
+      rows: [["1", "phases/1.md"]],
+    };
+    const section: Required<Section> = {
+      heading: "Phases",
+      lines: ["ok"],
+      table,
+      collapsed: false,
+    };
+    const template: Required<CommentContent> = {
+      title: "t",
+      fields: [field],
+      sections: [{ heading: "End state", lines: [] }, section],
+    };
+    const leaves = (value: unknown, at: string[] = []): string[][] =>
+      typeof value === "string"
+        ? [at]
+        : typeof value === "object" && value !== null
+          ? Object.entries(value).flatMap(([key, inner]) =>
+              leaves(inner, [...at, key]),
+            )
+          : [];
+    const found = Object.fromEntries(
+      leaves(template).map((at) => {
+        const body = structuredClone(template);
+        let holder = body as unknown as Record<string, unknown>;
+        for (const key of at.slice(0, -1)) {
+          holder = holder[key] as Record<string, unknown>;
+        }
+        holder[at.at(-1) as string] = "see /Users/al/x";
+        return [at.join("."), machinePathsInBody(body, input, AL)];
+      }),
+    );
+    assert.deepEqual(found, {
+      title: ["the body's title holds one"],
+      "fields.0.name": ["the body's field 1 holds one"],
+      "fields.0.value": ["the body's field 1 holds one"],
+      "sections.0.heading": ["the heading of the body's section 1 holds one"],
+      "sections.1.heading": ["the heading of the body's section 2 holds one"],
+      "sections.1.lines.0": ["the body's section 2, line 1, holds one"],
+      "sections.1.table.columns.0": [
+        "the body's section 2, table column 1, holds one",
+      ],
+      "sections.1.table.columns.1": [
+        "the body's section 2, table column 2, holds one",
+      ],
+      "sections.1.table.rows.0.0": [
+        "the body's section 2, table row 1, column 1, holds one",
+      ],
+      "sections.1.table.rows.0.1": [
+        "the body's section 2, table row 1, column 2, holds one",
+      ],
+    });
   });
 
   it("names the place in the body when no line of the item's files is the source", () => {
