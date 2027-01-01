@@ -98,6 +98,8 @@ Use exactly these sections, in this order:
 
 ## End state
 
+<one or two sentences in plain words: what changes for the people who use the product, or that nothing changes for them>
+
 <what is true when the item is done, in a few sentences>
 
 ## Resources
@@ -117,6 +119,11 @@ Intent: <what this phase changes and why>
 none
 ```
 
+- `## End state` opens the body of the item's pull request, where a person who may not know the code reads it first.
+  Its first paragraph, one line of one or two sentences, says in plain words what changes for the people who use the
+  product. It names no function, file or test; a command, an option or a text those people type or see may stand
+  there. When nothing changes for them (a refactoring, tests, internal documentation), say exactly that and invent no
+  benefit. The technical end state follows in a paragraph of its own, as complete as it would be without the first.
 - One line per resource of `requirements.md`, by its `R<n>`. Leave the section out only when there are none.
 - Phases are numbered 1, 2, … and each is a change that can be finished and checked on its own. Each needs an
   `Intent:` line and at least one condition.
