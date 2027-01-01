@@ -4,6 +4,8 @@ All notable changes to this project are listed in this file. The project is befo
 
 ## [Unreleased]
 
+- The plan skill asks for an end state that starts in plain words, with what changes for the people who use the product. The end state opens the pull request body.
+
 ## [0.2.1] - 2026-12-30
 
 - The pull request body now opens with the end state, "To look at" and "Not checked" and ends with a table of each phase's commit, fix attempts and file, instead of a copy of the phase files' checks and conditions.
