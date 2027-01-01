@@ -1,0 +1,13 @@
+{
+  "format": "winch-closed-item",
+  "version": 1,
+  "item": "22",
+  "pullRequest": {
+    "id": "23",
+    "url": "https://github.com/lucaskasprzyk/winch-cli/pull/23"
+  },
+  "mergeCommit": "0db8b01ffd76f79450d807bcafd15162f0f0ce24",
+  "attempt": "dc86f7d3-7716-44e6-9d83-5006f7ef92e5",
+  "at": "2027-01-01T18:23:59.796Z",
+  "startedBy": null
+}
