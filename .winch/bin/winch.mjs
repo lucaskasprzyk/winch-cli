@@ -22366,7 +22366,11 @@ async function sayOnce(host, pullRequestId, content) {
 // src/pull-request.ts
 init_define_WINCH_SKILLS();
 var PREFIX5 = "winch run";
-var CUT_ORDER = ["agent", "changed", "checks"];
+var CUT_ORDER = ["agent", "changed"];
+var PHASES_INTRO = [
+  "winch ran the setup's checks after each phase and committed the phase only with every check green.",
+  "See the listed files for the output of the checks and for how the agent shows each condition; winch does not check the agent's text."
+];
 function kept2(lines2) {
   return { lines: lines2, cuttable: null, source: "", cut: false };
 }
@@ -22445,9 +22449,6 @@ function steersChecks(path, checks) {
 function namedBy(command, path) {
   return command.split(/[\s;&|<>()'"`=]+/).some((word) => word.replace(/^(?:\.\/)+/, "") === path);
 }
-function textLines(text) {
-  return text.split(/\r\n|\n|\r/).map((line) => line.trimEnd()).filter((line) => line.trim() !== "");
-}
 function phaseLabel(line) {
   return line.replace(/^phase /, "Phase ");
 }
@@ -22459,39 +22460,28 @@ function parts(input) {
     {
       heading: "End state",
       blocks: [
-        endState === null ? kept2([`${planPath} has no "## End state".`]) : cuttable(textLines(endState), "agent", planSource)
+        endState === null ? kept2([`${planPath} has no "## End state".`]) : cuttable(
+          // The renderer writes its own list marker: one leading `- ` or `* ` goes, and
+          // every other character of the line stays.
+          endState.split(/\r\n|\n|\r/).filter((line) => line.trim() !== "").map((line) => line.replace(/^[-*] /, "")),
+          "agent",
+          planSource
+        )
       ]
     }
   ];
+  const sentences = [];
   for (const phase of input.phases) {
-    const source = `${phase.path} on ${input.branch}`;
-    const blocks = [
-      kept2([
-        `Commit: ${phase.commit}`,
-        `File: ${phase.path}`,
-        ...phase.fixAttempts > 0 ? [`Fix attempts after red checks: ${phase.fixAttempts}`] : []
-      ])
-    ];
     if (phase.text === null) {
-      blocks.push(kept2([`${phase.path} is not on ${input.branch}.`]));
-    } else {
-      const checks = sectionText(phase.text, CHECKS_SECTION);
-      const conditions = sectionText(phase.text, "Conditions");
-      blocks.push(
-        kept2([
-          "Checks by winch, its own run after the agent; the phase was committed only with every check green:"
-        ]),
-        checks === null ? kept2([`${phase.path} has no "## ${CHECKS_SECTION}".`]) : cuttable(textLines(checks), "checks", source),
-        kept2([
-          "Conditions, as the agent wrote them; winch does not check this text. A condition shown by reading has no command; one the agent left to winch's checks has its result only in the checks above:"
-        ]),
-        conditions === null ? kept2([`${phase.path} has no "## Conditions".`]) : cuttable(textLines(conditions), "agent", source)
-      );
+      sentences.push(`${phase.path} is not on ${input.branch}.`);
+      continue;
     }
-    result.push({
-      heading: phase.title === null || phase.title === "" ? `Phase ${phase.phase}` : `Phase ${phase.phase}: ${phase.title}`,
-      blocks
-    });
+    if (sectionText(phase.text, CHECKS_SECTION) === null) {
+      sentences.push(`${phase.path} has no "## ${CHECKS_SECTION}".`);
+    }
+    if (sectionText(phase.text, "Conditions") === null) {
+      sentences.push(`${phase.path} has no "## Conditions".`);
+    }
   }
   const submodules = input.changed.filter((entry) => entry.submodule === true).map((entry) => `${entry.path} (${entry.change}): ${WHY_SUBMODULE}`);
   const ordinary = input.changed.filter((entry) => entry.submodule !== true).map((entry) => ({ entry, why: steersChecks(entry.path, input.checks) })).filter(
@@ -22529,6 +22519,19 @@ function parts(input) {
       )
     ]
   });
+  result.push({
+    heading: "Phases",
+    blocks: [kept2([...PHASES_INTRO, ...sentences])],
+    table: {
+      columns: ["Phase", "Commit", "Fix attempts", "File"],
+      rows: input.phases.map((phase) => [
+        phase.title === null || phase.title === "" ? String(phase.phase) : `${phase.phase}: ${phase.title}`,
+        phase.commit,
+        String(phase.fixAttempts),
+        phase.path
+      ])
+    }
+  });
   return result;
 }
 function contentOf(input, all) {
@@ -22543,6 +22546,7 @@ function contentOf(input, all) {
     sections: all.map(
       (part) => ({
         heading: part.heading,
+        ...part.table === void 0 ? {} : { table: part.table },
         lines: part.blocks.flatMap((block) => [
           ...block.lines,
           ...block.cut ? [
@@ -22704,10 +22708,19 @@ function machinePathsInBody(body, input, paths) {
   for (const [index, { name, value }] of body.fields.entries()) {
     look(`${name}: ${value}`, `the body's field ${index + 1}`);
   }
-  for (const [index, { heading: heading2, lines: lines2 }] of body.sections.entries()) {
-    look(heading2, `the heading of the body's section ${index + 1}`);
+  for (const [index, { heading: heading2, lines: lines2, table }] of body.sections.entries()) {
+    const section = `the body's section ${index + 1}`;
+    look(heading2, `the heading of ${section}`);
     for (const [line, text] of lines2.entries()) {
-      look(text, `the body's section ${index + 1}, line ${line + 1},`);
+      look(text, `${section}, line ${line + 1},`);
+    }
+    for (const [column, text] of (table?.columns ?? []).entries()) {
+      look(text, `${section}, table column ${column + 1},`);
+    }
+    for (const [row, cells] of (table?.rows ?? []).entries()) {
+      for (const [column, text] of cells.entries()) {
+        look(text, `${section}, table row ${row + 1}, column ${column + 1},`);
+      }
     }
   }
   return [...places];
@@ -24412,7 +24425,7 @@ init_define_WINCH_SKILLS();
 // package.json
 var package_default = {
   name: "winch-cli",
-  version: "0.2.0",
+  version: "0.2.1",
   description: "Runs agent work steps in fresh processes, each pointed at a skill.",
   keywords: [
     "cli",
