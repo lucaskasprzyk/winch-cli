@@ -5,16 +5,30 @@
   "pullRequest": null,
   "stateComment": "8287060811",
   "counters": {
-    "attempts": 2,
-    "knownCostUsd": 0.1175649,
+    "attempts": 3,
+    "knownCostUsd": 0.1607428,
     "unknownCostAttempts": 0
   },
-  "publishing": null,
+  "publishing": {
+    "attempt": "6fdce02e-d7e5-4e61-907f-82e6ccb5f5b1",
+    "step": "plan-review",
+    "artifact": "plan-review.md",
+    "sha256": "63135654add3b74764da4b5aef6f0dca4465587585a73ea7690818bda84bc46d"
+  },
   "rounds": {
-    "planReview": [],
+    "planReview": [
+      {
+        "round": 1,
+        "fixAttempts": 0
+      }
+    ],
     "codeReview": []
   },
-  "admission": null,
+  "admission": {
+    "planSha256": "b811c384c5f60a75f45331106dcb5057122c0b97f6c9c1aa49b7ed8b28bf3ae4",
+    "way": "review",
+    "round": 1
+  },
   "phases": [],
   "stopped": null,
   "attempts": [
